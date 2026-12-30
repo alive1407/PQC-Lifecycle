@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.28)
+project(pqc_sessions LANGUAGES C)
+set(CMAKE_C_STANDARD 17)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+find_package(JNI REQUIRED)
+find_package(Threads REQUIRED)
+find_package(OpenSSL 3.5 REQUIRED COMPONENTS Crypto)
+add_compile_options(-Wall -Wextra -Wpedantic -Werror -fstack-protector-strong)
+add_library(pqc SHARED registry.c bridge.c)
+target_link_libraries(pqc PRIVATE JNI::JNI OpenSSL::Crypto Threads::Threads)
+set_target_properties(pqc PROPERTIES C_VISIBILITY_PRESET hidden)
+enable_testing()
+add_executable(registry_test registry_test.c registry.c)
+target_compile_definitions(registry_test PRIVATE REGISTRY_TEST)
+target_compile_options(registry_test PRIVATE -UNDEBUG)
+target_link_libraries(registry_test PRIVATE OpenSSL::Crypto Threads::Threads)
+add_test(NAME registry_lifecycle COMMAND registry_test)
+set_tests_properties(registry_lifecycle PROPERTIES TIMEOUT 10)
+
+# The benchmark loads only the uninstrumented target. Diagnostic workers load
+# the same SONAME from their own directory in an independent JVM.
+add_library(diagnostic SHARED registry.c bridge.c)
+target_compile_definitions(diagnostic PRIVATE PQC_DIAGNOSTIC)
+target_link_libraries(diagnostic PRIVATE JNI::JNI OpenSSL::Crypto Threads::Threads)
+set_target_properties(diagnostic PROPERTIES C_VISIBILITY_PRESET hidden OUTPUT_NAME pqc
+                      LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/diagnostic")

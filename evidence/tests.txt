@@ -1,0 +1,22 @@
+Ran 3 tests in 0.003s
+100% tests passed, 0 tests failed out of 1
+ProviderTest > directDestroy(Algorithm) > [1] SIGN STANDARD_OUT
+    BC 1.87 SIGN GENERATE destroyed=true refusal=java.lang.IllegalStateException
+    BC 1.87 SIGN IMPORT destroyed=true refusal=java.lang.IllegalStateException
+ProviderTest > directDestroy(Algorithm) > [1] SIGN PASSED
+ProviderTest > directDestroy(Algorithm) > [2] KEM STANDARD_OUT
+    BC 1.87 KEM GENERATE destroyed=true refusal=java.lang.IllegalStateException
+    BC 1.87 KEM IMPORT destroyed=true refusal=java.lang.IllegalStateException
+ProviderTest > directDestroy(Algorithm) > [2] KEM PASSED
+SessionTest > concurrentClose() PASSED
+SessionTest > staleAndWrongType() PASSED
+SessionTest > agreementAndBadLength(Backend) > [1] MANAGED PASSED
+SessionTest > agreementAndBadLength(Backend) > [2] BYTES PASSED
+SessionTest > agreementAndBadLength(Backend) > [3] HANDLE PASSED
+SessionTest > malformedInput() PASSED
+SessionTest > importedIdentity(Algorithm) > [1] SIGN PASSED
+SessionTest > importedIdentity(Algorithm) > [2] KEM PASSED
+SessionTest > signingAndRevocation(Backend) > [1] MANAGED PASSED
+SessionTest > signingAndRevocation(Backend) > [2] BYTES PASSED
+SessionTest > signingAndRevocation(Backend) > [3] HANDLE PASSED
+BUILD SUCCESSFUL in 22s

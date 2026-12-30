@@ -1,0 +1,13 @@
+order,event
+0,[0.005s][info][gc] Using G1
+0,[1.591s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 49.630ms
+1,[0.028s][info][gc] Using G1
+1,[2.836s][info][gc] GC(1) Pause Full (System.gc()) 23M->10M(128M) 31.775ms
+2,[0.012s][info][gc] Using G1
+2,[2.117s][info][gc] GC(0) Pause Full (System.gc()) 46M->8M(128M) 59.279ms
+3,[0.008s][info][gc] Using G1
+3,[2.201s][info][gc] GC(0) Pause Full (System.gc()) 48M->10M(128M) 64.405ms
+4,[0.011s][info][gc] Using G1
+4,[1.833s][info][gc] GC(0) Pause Full (System.gc()) 46M->8M(128M) 39.055ms
+5,[0.008s][info][gc] Using G1
+5,[1.135s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 58.384ms

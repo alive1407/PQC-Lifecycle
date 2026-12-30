@@ -1,0 +1,489 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb,graphicx,booktabs,cite,url,array,balance}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={PQC Lifecycle: Capacity-Aware Key Rotation for Concurrent Java Services},pdfauthor={Himanshu Vitthalani},pdfsubject={Experimental systems research on ML-KEM-768 and ML-DSA-65}}
+\newcommand{\kem}{ML-KEM-768}
+\newcommand{\dsa}{ML-DSA-65}
+\newcommand{\ms}{\,\mathrm{ms}}
+\newcommand{\code}[1]{\texttt{#1}}
+\hyphenation{re-gi-stry re-gi-stries cryp-to-graph-ic de-cap-su-la-tion}
+\begin{document}
+\title{PQC Lifecycle: Capacity-Aware Key Rotation\\for Concurrent Java Services}
+\author{\IEEEauthorblockN{Himanshu Vitthalani}
+\IEEEauthorblockA{\textit{Department of Information Technology}\\
+\textit{Indian Institute of Information Technology Allahabad}\\
+Prayagraj, India}}
+\maketitle
+
+\begin{abstract}
+A key rotation can exhaust a registry even when the number of keys is identical before and after the change. A caller admitted before publication may still need the previous version. This paper evaluates a Java and OpenSSL service that reserves a slot before generating a replacement and returns the permit only after the old key closes. In a 256-slot registry, bursts of eight \kem{} rotations completed 450 of 960 requests under a single-attempt policy. Retrying after 1~ms completed all 960 but incurred 6,974 rejected publication attempts. The reserved queue completed all 960 with zero such rejections, reducing the implied number of candidate generations by 87.9\%. In a bounded scheduling model, returning permits at publication allowed failure in 28 of 64 configurations of writers and slots. Returning them at closure allowed none. A separate experiment across 30 fresh Java processes found that a single global permit also prevented collisions. With four free slots and a 15~ms target reader hold, four permits shortened the burst by a median paired 0.730~ms relative to serialization (exploratory 95\% interval 0.49--1.41~ms). With one slot, the difference was inconclusive. A further 500 handoffs verified 2,500 operations across \kem{} and \dsa{}. These results identify where admission prevents wasted key generation and when parallel replacement improves completion time.
+\end{abstract}
+
+\begin{IEEEkeywords}
+post-quantum cryptography, key rotation, admission control, Java Native Interface, concurrency, performance evaluation
+\end{IEEEkeywords}
+
+\section{Introduction}
+Suppose a Java service holds 255 keys in a native registry with 256 slots. Eight owners request replacement at once. Each owner will still have one key when the operation finishes. Nevertheless, seven replacements can fail if the first replacement occupies the last slot while a request still uses the old key. Generating another candidate on every retry can compound the work precisely when the service has the least spare capacity.
+
+The distinction arises because a service can change which key it offers to new callers before it can safely release the old one. Key management guidance distinguishes the states and uses of keying material over time~\cite{nist57}. In an asymmetric system, publishing a new public key to remote parties is itself a separate operational step~\cite{cloud}. This study isolates the local part of that problem. It asks how an application should admit work and release local resources when two versions coexist.
+
+The prototype uses established libraries for two standardized post-quantum cryptography (PQC) parameter sets, \kem{} and \dsa{}~\cite{fips203,fips204}. The algorithms provide two distinct workloads. A decapsulation request must use the matching private key for its ciphertext. A signing request must produce a signature that the expected public key verifies. Both require an unambiguous rule for which generation a request may use. A replacement that silently redirects an old request to a new key would violate that rule.
+
+Two design choices determine the load on the registry. First, should a replacement wait before generating a candidate, or should it react to a failed allocation? Second, when can the service safely admit the next writer? Publishing the new key answers the question of which key a new request should use. Only closing the old key answers the question of which registry slot is free. Confusing these events can break a capacity limit even if every caller acquires a permit.
+
+Three research questions organize the evaluation.
+\begin{enumerate}
+\item \textbf{Capacity.} When multiple owners rotate concurrently, how does reserving slots affect completion, rejected attempts and burst duration relative to direct replacement, retry and serialization?
+\item \textbf{Handoff.} Can an earlier request finish on its original version while the service admits a new request on the replacement and rejects a stale version?
+\item \textbf{Selection.} Does a calibrated session-cost model improve end-to-end performance over a simple rule that fixes the backend for each algorithm?
+\end{enumerate}
+
+The study connects a bound on simultaneous key ownership to an executable scheduling model and to measurements on a working prototype. A serial queue isolates the effect of parallelism. Randomized retry tests whether changing only the delay can avoid discarded candidates. A separate backend experiment tests whether selecting a provider for each session adds value once a simple per-algorithm rule is available.
+
+\section{Background and Related Work}
+\subsection{Key ownership across the Java boundary}
+A provider can represent a key by a Java object, an encoded byte array or an identifier for a key held elsewhere. Java's PKCS\#11 documentation describes how a key object may refer to material on a token~\cite{pkcs}. Our handle identifies an OpenSSL object inside the same process. It provides no hardware isolation. OpenSSL documents provider support for both algorithm families~\cite{osslkem,ossldsa}.
+
+A cloud-proxy migration study by Singh and Rosomakho identifies key construction and reuse as factors in application-level post-quantum performance~\cite{singh}. The present experiments separate per-operation decoding from session reuse and include setup and closure in session timing. The pressure experiment fixes the provider and algorithm so that backend speed cannot explain differences in the number of rejected attempts.
+
+\subsection{Version changes and resource admission}
+Read-copy-update separates removal from reclamation so earlier readers can finish~\cite{rcu}. The prototype follows that ordering with explicit counts and locks. Readers take a lock to register their version. A waiting writer cannot assume a reader has finished merely because a new version is visible. The publication point below specifies the order seen by concurrent operations, following the reasoning used for concurrent object specifications~\cite{linear}.
+
+Overload control can admit requests before they consume a scarce resource~\cite{welsh}. Retries instead react to failure. Randomized backoff can spread repeated attempts over time~\cite{brooker}. In this implementation, a failed publication occurs after the provider has generated a candidate private key. This placement makes the number of rejected publications a useful measure of wasted generation work. This motivates a serial control. A single permit can prevent collisions but may leave capacity idle.
+
+\subsection{What each baseline controls}
+Table~\ref{tab:comparators} separates three design decisions that are easy to conflate. Delaying a retry changes when a candidate is regenerated. Taking a permit changes whether an attempt starts. Holding that permit through retirement determines whether the next writer can rely on the slot being free. The contribution here is the placement and lifetime of the reservation in a versioned key service. Neither a semaphore nor deferred reclamation is itself a new algorithm.
+
+\begin{table}[t]
+\caption{Controls used to isolate the effect of admission}
+\label{tab:comparators}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{.276\columnwidth}L{.302\columnwidth}L{.346\columnwidth}@{}}
+\toprule
+Policy & Before generation & On a full registry or retirement\\
+\midrule
+Direct & Start immediately & Report the first failure.\\
+Fixed retry & No slot reservation & Retry after 1~ms.\\
+Randomized retry & No slot reservation & Retry with a growing delay range.\\
+Serial queue & Take the sole permit & Return it after closure.\\
+Reserved queue & Take one of $h$ permits & Return it after closure.\\
+Early release$^{*}$ & Take one of $h$ permits & Return it at publication.\\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\raggedright $^{*}$Counterfactual policy evaluated only in the scheduling model.
+\end{table}
+
+\section{System Design}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.97\textwidth]{figures/architecture.pdf}
+\caption{The native-handle path. Replacement and application operations share a versioned ring. The Java layer decides which version a caller may use. The native layer validates the handle and protects the provider object while it is in use.}
+\label{fig:architecture}
+\end{figure*}
+Figure~\ref{fig:architecture} follows an owner through two paths. A replacement acquires capacity through \code{NativeBudget}. An ordinary operation enters through the current version of \code{KeyRing} without taking a replacement permit. A slow caller can therefore delay retirement even when a new caller can already reach the new version.
+
+\subsection{Execution paths}
+A common Java session exposes public-key retrieval, signing, decapsulation and explicit closure. The caller specifies the algorithm and the allowed backends. Table~\ref{tab:owners} distinguishes the paths. All generated keys in the experiments are disposable. A separate pilot also tests import from private temporary fixtures.
+
+\begin{table}[t]
+\caption{Ownership and work performed by each execution path}
+\label{tab:owners}
+\centering\footnotesize
+\begin{tabular}{@{}L{.19\columnwidth}L{.275\columnwidth}L{.435\columnwidth}@{}}
+\toprule
+Backend & Persistent owner & Work on a private operation\\
+\midrule
+Managed Java & Bouncy Castle key object & Invoke the Java provider with the existing key.\\
+Byte JNI & Java array containing PKCS\#8 DER & Copy through JNI, decode in OpenSSL, perform the operation and release the temporary object.\\
+Handle JNI & OpenSSL key in a native registry & Validate the token, lease the registered object and return the lease after use.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Java Native Interface (JNI) bridge uses explicit array transfers. For the byte path, the native layer parses the entire input and checks the expected key type. It clears the explicit temporary input buffer on release. The handle path retains the provider object, and Java holds an opaque integer. For both paths the application clears returned shared-secret arrays after checking agreement. Managed closure requests destruction from the provider and checks its reported state. Such checks describe a specific owner or buffer. They cannot establish that every previous representation disappeared.
+
+\subsection{Two independent version checks}
+Each logical key has a Java ring with a monotonically increasing version and a reference to its current session. Applications supply the expected version on access. Under a short admission lock, the ring validates that version and increments the session's user count. The caller then operates outside that lock. A \code{finally} block decrements the count even if the caller throws. A stale version fails without executing a private operation under a different key.
+
+The native registry independently protects against stale slot reuse. The token contains a slot index and a generation counter. Native acquisition checks the index, generation, algorithm and closing state under a registry mutex. It counts the caller before waiting for the per-slot operation mutex. Thus the retirement path accounts for queued users as well as the one currently executing. Retirement prevents new leases, waits for the count to reach zero, detaches the key and frees the provider object. The slot remains unavailable until cleanup completes. Slots that reach the generation ceiling cannot be recycled. The capacity analysis assumes that the configured slots remain usable.
+
+The two identifiers solve different problems. A Java version belongs to a particular logical ring. A native generation belongs to one physical registry slot. Neither identifier authenticates a remote caller.
+
+\subsection{Publication and draining}
+A writer lock serializes replacements for one ring. The writer opens a candidate and checks that it supplies a nonempty public encoding. The old key remains the current key during preparation. If creation fails, the application can continue using the old version. Successful publication changes the current reference while holding the same lock that readers use for admission.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.99\columnwidth]{figures/handoff.pdf}
+\caption{One replacement with overlapping versions. Publication closes admission to the old version. A permit still covers the extra slot until all earlier users finish and the writer closes the old session. Horizontal distances are schematic.}
+\label{fig:handoff}
+\end{figure}
+
+Figure~\ref{fig:handoff} shows why publication and release are separate events. A caller that acquired the old version before publication may finish afterward. A caller arriving later with the old version fails the equality check. The writer releases the admission lock while waiting for old users, so new operations can use the replacement. If old-key cleanup fails, the ring stops accepting work and surfaces the failure. The implementation does not attempt an automatic rollback after publication.
+
+\section{Capacity Model and Admission Protocol}
+\subsection{An occupancy invariant}
+Let $C$ be the usable registry capacity and $h$ the number of slots reserved for overlapping replacements, with $1\leq h<C$. Let $A(t)$ count outstanding owner permits, including owners being created or closed. Let $R(t)$ count outstanding replacement permits, including writers preparing candidates and draining old versions. If $S(t)$ counts occupied or closing native slots, the coordinator maintains
+\begin{align}
+0\leq A(t)&\leq C-h, & 0\leq R(t)&\leq h,\label{eq:permits}\\
+S(t)&\leq A(t)+R(t)\leq C. \label{eq:bound}
+\end{align}
+
+\emph{Argument.} At initialization the registry is empty. A new owner takes an owner permit before creating its first key. A successful owner returns that permit only after closing the key. Each steady owner therefore accounts for at most one occupied slot. A replacement takes an additional permit before it opens a candidate. Before publication the permit accounts for the candidate. Immediately after publication it accounts for the retiring key. The old key closes before the writer returns the replacement permit. A failed candidate releases its resources without publishing. Counting both permit classes bounds every reachable successful transition by~\eqref{eq:bound}.
+
+This argument assumes one coordinator exclusively controls the usable registry, each session occupies at most one slot, and cleanup succeeds. An independent client that allocates directly would invalidate the accounting. A cleanup failure requires containment and operator intervention. This bound excludes provider allocations, Java virtual machine (JVM) heap objects and threads waiting for permits.
+
+\begin{table}[t]
+\caption{Replacement protocol for one native owner}
+\label{tab:protocol}
+\centering\footnotesize
+\begin{tabular}{@{}r@{\hspace{.6em}}p{.92\columnwidth}@{}}
+\toprule
+&\textbf{Input} Owner $o$, native handle policy, permit timeout $d$\\
+\midrule
+1 & Serialize writers for $o$. Reject a closed owner. The owner allows native handles only.\\
+2 & Acquire a replacement permit within $d$. On timeout, leave the current version unchanged.\\
+3 & Prepare and validate a candidate. On failure, dispose of it and keep the old version active.\\
+4 & Under the admission lock, replace the current reference with version $v+1$. Remember $v$ for retirement.\\
+5 & Wait for users of $v$ to drain, allowing admission to $v+1$. Close $v$. Quarantine the ring if cleanup fails.\\
+6 & Return the replacement permit in the cleanup path. Release writer ownership and propagate any failure.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Capacity versus progress}
+The coordinator uses a fair Java semaphore for replacements~\cite{semaphore}. An independent owner limit prevents new owners from consuming the reserve. Table~\ref{tab:protocol} summarizes the control flow. The time limit on acquiring a permit does not limit the subsequent time spent waiting for existing operations. Waiting behind another writer for the same owner also falls outside this timeout. A stalled reader may prevent progress indefinitely. This is a safety bound on occupancy, without a corresponding worst-case latency guarantee.
+
+For a synchronized burst of $B$ requests, assume all one-shot attempts reach publication before any earlier version releases its slot. If exactly $h$ slots are initially free, at most $\min(B,h)$ can publish in that interval. When candidate generation succeeds and no other process changes the table, the resulting one-shot completion fraction is
+\begin{equation}
+q_{\mathrm{direct}}(B,h)=\frac{\min(B,h)}{B}.
+\label{eq:direct}
+\end{equation}
+For $B=8$ and $h=1$, the predicted fraction is $12.5\%$. If old users leave earlier, slots can be reused and this expression need not apply. The follow-up experiment varies the hold condition to examine that dependency.
+
+\subsection{Why rejected attempts matter}
+There are two distinct publication events. The native bridge registers the generated OpenSSL key in a slot. Only afterward can the Java ring publish a new version to callers. A full-registry rejection occurs at the first event. The bridge frees the rejected candidate and reports the capacity error. A retry starts generation again. For $N$ successful requests and $F$ full-registry rejections, assuming no other errors, the candidate-generation count per completed request is
+\begin{equation}
+G=1+\frac{F}{N}.
+\label{eq:work}
+\end{equation}
+This count follows from the code path. It estimates neither CPU time nor energy use. It is most informative between policies completing the same set of requests.
+
+\subsection{A counterexample to releasing at publication}
+Consider two owners, A and B, and one free slot. Both have earlier requests in flight. A takes the sole permit, fills the slot with its candidate and publishes the new version. Suppose A now returns the permit. B can acquire it, although A's previous version still occupies its original slot. B's allocation fails. All participants respected the semaphore. Its count ceased to represent available capacity at publication.
+
+The example generalizes to $B>h$. First let $h$ writers acquire permits and allocate candidates. Let one publish while its old version remains in use. If it returns its permit immediately, another writer can enter and find the registry full. In the model below this takes $2h+3$ steps, including the failed allocation. Filling the reserve requires $h$ acquisitions and $h$ allocations. At least one publication, one additional acquisition and one attempted allocation are then necessary. This establishes the shortest possible trace.
+
+\subsection{Exhaustive check of the bounded model}
+A small state explorer independently checks the timing of the permit return. Each writer has one distinct owner and performs one rotation. The state is the vector $(w,a,c,d,x,f)$ of writer counts in six successive phases. These correspond to waiting, admitted, candidate allocated, published with the old version draining, old version closed, and finished. The entries sum to $B$. Each transition moves one writer to the next phase. Closure can wait while other writers advance.
+
+The number of extra occupied slots is $c+d$. The number of occupied permits under the implemented policy is $a+c+d+x$. Under early release it is $a+c$. The explorer enables admission when fewer than $h$ permits are held. Whenever $a>0$ and $c+d=h$, a candidate allocation could fail. The checker records this state without consuming a slot and explores all remaining legal transitions. Breadth-first search visits each reachable vector once. Writer identities are interchangeable in this model because each writer has one owner, the same transition rules and no shared state beyond the two counts.
+
+\begin{table}[t]
+\caption{Reachable configurations for eight writers. A refusal state permits an allocation attempt with no slot free. Counts describe the model and carry no probability weights.}
+\label{tab:model}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Release at closure}&\multicolumn{2}{c}{Release at publication}&Shortest\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+$h$&States&Refusal&States&Refusal&failure (steps)\\
+\midrule
+1&41&0&181&28&5\\
+2&111&0&399&57&7\\
+4&406&0&902&65&11\\
+8&1,287&0&1,287&0&---\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The explorer checked both policies for all 64 pairs $1\leq B,h\leq8$. Closure-based release admitted no full-registry attempt. Early release admitted one or more in exactly the 28 cases with $B>h$. Table~\ref{tab:model} gives the eight-writer slice. When $h\geq B$ every distribution of writers among six phases is reachable. For $B=8$, the count is $\binom{13}{5}=1{,}287$ under either policy.
+
+A second enumeration kept the identity of every writer for $1\leq B,h\leq5$. After grouping equivalent states, it matched the reachable counts, refusal-state counts and shortest witness lengths in all 50 policy and parameter combinations.
+
+The model omits timeouts, failure of cleanup, memory ordering and arrivals of new owners. It checks whether an unsafe ordering is possible under the stated transitions. The following experiments separately examine behavior in the Java and native implementations.
+
+\section{Experimental Method}
+\subsection{Environment and evidence}
+The experiments ran on Debian GNU/Linux 13, x86-64, with nine visible CPUs on an Intel Xeon Platinum 8573C host. The software stack used OpenJDK 25.0.5.1, Bouncy Castle 1.87, OpenSSL 3.5.10, GCC 14.2.0 and CMake 3.28.4. The measured JVMs used 128~MiB initial and 512~MiB maximum heaps. The follow-up capacity trials explicitly selected the G1 collector. Both native pressure studies and the handoff study enabled JNI checks. The session study used ordinary JNI execution.
+
+Table~\ref{tab:design} defines the unit of observation for each experiment. The follow-up pressure study was conducted specifically to test whether parallel admission improves on serialization. It is a separate cohort. The same machine and library versions do not make the original and follow-up trials interchangeable. All completed observations in these cohorts are retained.
+
+\begin{table}[t]
+\caption{Experimental cohorts and sampling units}
+\label{tab:design}
+\centering\footnotesize
+\begin{tabular}{@{}L{.228\columnwidth}L{.297\columnwidth}L{.375\columnwidth}@{}}
+\toprule
+Experiment & Design & Measured evidence\\
+\midrule
+Initial capacity & 30 shuffled blocks in one JVM & 360 bursts, 2,880 replacement requests\\
+Follow-up capacity & 30 fresh JVMs with 24 cases each & 720 bursts, 5,760 replacement requests\\
+Version handoff & One JVM, 250 rounds per algorithm & 500 replacements, 2,500 checked operations\\
+Backend selection & 30 fresh JVMs with 96 sessions each & 2,880 sessions, 76,320 checked operations\\
+Transfer diagnostic & 30 blocks of six fresh JVMs & 180 trials, 18,000 checked operations\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Initial capacity experiment}
+The harness populates $256-h$ handle-backed \kem{} owners. Eight reader tasks first acquire leases on eight different keys and wait at a barrier. Eight additional tasks attempt to rotate those keys together. The controller waits for all writers to signal entry, requests a 15~ms sleep, samples native occupancy and releases the readers. The readers then retrieve the public encoding on their original sessions. The harness independently checks a new encapsulation and decapsulation on each current owner after the burst, including owners whose replacement failed. It also checks that successfully retired versions refuse access and that all slots drain after the case.
+
+Three strategies start with identical occupancy for each $h\in\{1,2,4,8\}$. \emph{Direct} attempts one replacement. \emph{Fixed retry} waits 1~ms after each registry-full rejection and checks a five-second retry deadline. \emph{Reserved queue} admits at most $h$ replacements and waits up to five seconds for a permit. A separate negative control attempts to admit one extra owner under the budget. The coordinator must reject that request before key creation. The tables count publication failures separately from deliberate policy refusals.
+
+Each of 30 blocks contains all 12 cases in shuffled order. Burst duration starts with the common writer release and ends after collecting all writer results. It includes the imposed reader delay. It excludes initial registry population and the subsequent key-agreement checks. Because these blocks share one JVM, the initial analysis reports descriptive results and within-block comparisons.
+
+\subsection{Follow-up pressure experiment}
+The follow-up launches 30 fresh JVMs. Each runs all combinations of $h\in\{1,4,8\}$, a target hold of 0 or 15~ms, and four policies. A zero target skips the deliberate sleep. Readers remain gated until all writers signal entry, so even this condition contains synchronization delay.
+
+The two original policies with full completion, fixed retry and reserved admission, serve as anchors. A third policy, \emph{randomized retry}, draws a discrete uniform delay from 1 through $u$ milliseconds after failure. The maximum $u$ starts at 1 and doubles up to 8. A fourth policy, \emph{serial queue}, uses a single fair permit across all eight owners and holds it until retirement completes. Every strategy starts with the same number of active owners within a capacity condition. The serial control and reserved queue should have comparable admission behavior when $h=1$.
+
+Each process shuffles its 24 cases with seed $41300+j$, where $j$ ranges from 1 to 30. Retry jitter uses a separate deterministic seed per worker, case and process. The harness checks all eight resulting keys and drains the registry after every case. Raw records retain the actual hold observation, burst duration, completed replacements, full-registry rejections and verification count.
+
+\subsection{Version-handoff experiment}
+The handoff stress test forces four operations to enter an old version before a writer creates a replacement. It holds the earlier operations until the new version is visible. At that point, the test requires the writer to be waiting for retirement. The controller probes the stale version, independently verifies a call on the new key, and only then releases the four earlier requests. All four must produce results that agree with the earlier public key.
+
+For signing, the application signs a fixed 1~KiB message. The JDK's SUN provider verifies it. For decapsulation, SunJCE produces a fresh encapsulation and the harness checks the two shared secrets for equality. A prohibited byte-passing replacement and a planned exception inside an admitted operation exercise policy and cleanup paths. These checks use disposable test keys only.
+
+The ring permits managed or handle-based execution. Every third replacement restricts selection to a native handle. The selection input cycles through planned lengths of 2, 8, 32 and 64, but each handoff always tests five calls. This experiment measures the ordering of a specific concurrent schedule. It does not estimate request latency under ordinary traffic.
+
+\subsection{Session-cost model and baselines}
+For algorithm $a$, task count $w$ and backend $b$, a separate calibration JVM measures 11 sessions each at one and 24 calls. Let $t_1$ and $t_{24}$ be the median full-session times in nanoseconds for that combination. The model estimates marginal time $p$ and fixed cost $f$ as
+\begin{align}
+p_{awb}&=\max\{1,(t_{24}-t_1)/23\},\\
+f_{awb}&=\max\{0,t_1-p_{awb}\}.
+\end{align}
+For a new session with declared length $n$ and eligible set $\mathcal{E}$, the selector chooses
+\begin{equation}
+b^*=\arg\min_{b\in\mathcal{E}}\{f_{awb}+n p_{awb}\}.
+\label{eq:cost}
+\end{equation}
+The selector rejects incomplete profiles. The eligible set acts as a hard constraint. The decision occurs before generation and does not migrate an existing key. A slope-only ablation drops $f_{awb}$. This model assumes that session length is known at admission. It learns no online arrival process.
+
+The test compares both models, three fixed backends and a simple rule that assigns signing to managed Java and decapsulation to native handles. Earlier pilot data informed that rule. Each fresh JVM performs two warmup passes of 12 operations for every algorithm, task-count and backend combination. It then randomly orders 16 scenarios comprising two algorithms, one or four tasks and four held-out call counts (2, 8, 32 and 64). Each scenario runs all six strategies in shuffled order. A worker pool of four threads serves the tasks. A task can be idle when there are fewer calls than tasks. Private operations on one session serialize, while the independent checks can overlap.
+
+Session timing includes selection, generation, public-key retrieval, task dispatch, operation checks and closure. Call timing includes the independent verification or encapsulation work and excludes session setup. Thus a measured call is an end-to-end checked operation. It cannot be equated with raw library latency.
+
+\subsection{Statistical analysis}
+Variation across JVMs can exceed within-process variation, and fixed warmup periods do not guarantee steady-state execution~\cite{kalibera,barrett}. Each process receives equal weight. For the follow-up study the paired contrast is
+\begin{equation}
+D_j(m,h,d)=T_j(m,h,d)-T_j(\mathrm{queue},h,d),
+\end{equation}
+where $m$ is the comparator, $d$ the hold target and $T$ the burst duration. A positive median $D_j$ favors the reserved queue. For backend selection, the analysis first sums the 16 sessions of strategy $m$ in process $j$ and divides by the corresponding sum for the simple rule. It reports the median of these paired ratios. It separately computes the 99th percentile of 424 checked call times within each process and reports the median of those percentiles.
+
+Exploratory 95\% percentile intervals use 10,000 bootstrap resamples of the 30 paired process observations with seed 991. The intervals describe the central estimate for each comparison. They do not correct for multiple comparisons or establish equivalence. The report includes the full set of hold and capacity conditions, including cases with little separation.
+
+\section{Results}
+\subsection{Initial capacity study}
+Table~\ref{tab:base} reports outcomes per capacity setting. Each cell covers 30 bursts of eight requests. In every one-shot burst the number of completed replacements equaled the number of spare slots. The registry contained 256 occupied or closing entries at the pre-release sample in all 360 cases. These observations agree with~\eqref{eq:direct} under the imposed overlap.
+
+\begin{table}[t]
+\caption{Initial pressure study with a 15~ms target hold}
+\label{tab:base}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rr rrr rr@{}}
+\toprule
+& & \multicolumn{3}{c}{Completed requests} & \multicolumn{2}{c}{Rejected attempts}\\
+\cmidrule(lr){3-5}\cmidrule(l){6-7}
+$h$ & Owners & Direct & Retry & Queue & Retry & Queue\\
+\midrule
+1 & 255 & 30 & 240 & 240 & 2,886 & 0\\
+2 & 254 & 60 & 240 & 240 & 2,437 & 0\\
+4 & 252 & 120 & 240 & 240 & 1,651 & 0\\
+8 & 248 & 240 & 240 & 240 & 0 & 0\\
+\midrule
+\multicolumn{2}{@{}l}{Total} & 450 & 960 & 960 & 6,974 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The direct policy completed 450 of 960 requests (46.875\%). The previous version remained usable for each of the other 510. Fig.~\ref{fig:panel} shows why the completion count belongs next to the timing. Both retry and reservation completed every replacement. A single request can trigger multiple failed attempts. Equation~\eqref{eq:work} gives $(960+6974)/960=8.26$ generated candidates per completed request for fixed retry, compared with one for the queue. In the tightest case, retry required 13.03 candidates per completion. Across the four settings, reservation avoided $6974/7934=87.9\%$ of candidate generations relative to fixed retry for the same completed work. These figures exclude the initial keys used to populate the registry.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.98\columnwidth]{figures/bursts.pdf}
+\caption{Full-registry rejections under fixed retry in the initial study. Each group contains 30 bursts. Horizontal offsets separate observations, and the short lines mark medians. With eight free slots, every policy completed every request on its first attempt.}
+\label{fig:burst}
+\end{figure}
+
+Fig.~\ref{fig:burst} shows the reduction in rejected publication attempts as more slots become available. The observed hold had a median of 15.505~ms and a maximum of 25.964~ms. With one spare slot, the queue completed sooner than fixed retry in 27 of 30 matched blocks, with a median paired difference of 1.081~ms. With eight slots, it completed sooner in 16 of 30 and the difference fell to 0.017~ms. These observations motivated the separate comparison against serialization and randomized delay.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.87\textwidth]{figures/panel.png}
+\caption{Offline replay of the initial one-slot experiment. The left panel shows starting occupancy. On the right, each bar counts completed requests out of 240. Direct replacement finishes earlier but abandons 210 requests. Its timing covers less completed work.}
+\label{fig:panel}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.96\textwidth]{figures/paired.pdf}
+\caption{Follow-up study across 30 fresh JVMs. Points show median within-process differences in time to finish eight replacements. Bars show exploratory 95\% bootstrap intervals. Values to the right of zero favor the reserved queue. The serial control uses one permit regardless of spare capacity.}
+\label{fig:paired}
+\end{figure*}
+
+\subsection{Does a single permit suffice?}
+All four follow-up strategies completed all 1,440 requests assigned to each. Both queues recorded zero registry-full rejections. The fixed retry strategy recorded 4,894 and randomized backoff recorded 2,364. Table~\ref{tab:follow} separates the two hold targets. The result establishes that controlling admission was sufficient to prevent observed collisions even without exploiting parallel capacity.
+
+\begin{table}[t]
+\caption{Follow-up study. Each entry covers 30 bursts. Rejections count attempts. Times are median burst durations in ms.}
+\label{tab:follow}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}rr rr rrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{Rejections} & \multicolumn{4}{c}{Duration (ms)}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-8}
+Hold & $h$ & Fixed & Backoff & Fixed & Backoff & Serial & Queue\\
+\midrule
+0 & 1 & 313 & 316 & 4.06 & 4.34 & 2.11 & 2.33\\
+0 & 4 & 123 & 134 & 2.03 & 2.11 & 2.09 & 1.69\\
+0 & 8 & 0 & 0 & 1.18 & 1.35 & 2.34 & 1.54\\
+\midrule
+15 & 1 & 2,880 & 1,230 & 18.55 & 23.15 & 17.57 & 17.41\\
+15 & 4 & 1,578 & 684 & 17.21 & 21.86 & 17.53 & 16.77\\
+15 & 8 & 0 & 0 & 16.61 & 16.71 & 17.41 & 16.60\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The distinction between the two queues appears in their use of spare slots (Fig.~\ref{fig:paired}). With $h=1$ and a 15~ms target hold, the median paired serial-minus-reserved difference was 0.005~ms, with an interval from $-0.30$ to $0.63$~ms. Both policies admitted at most one writer. With $h=4$ the reserved queue finished sooner in 24 of 30 processes. Its paired advantage was 0.730~ms [0.49, 1.41]. With $h=8$ the corresponding difference was 0.797~ms [0.39, 1.20]. The advantage over serialization persisted without added sleep at four slots, 0.466~ms [0.20, 0.98], and eight slots, 0.430~ms [0.14, 1.08].
+
+At four free slots and a 15~ms target hold, the median paired advantage over fixed retry was 0.541~ms [$-0.13$, 0.83]. The interval crosses zero despite the difference in rejected attempts. Randomized retry reduced failures from 1,578 to 684 but incurred a median paired time penalty of 4.818~ms [3.68, 5.54] relative to reservation. A sleeping worker can miss the instant a slot becomes available. The experiment did not instrument wakeups.
+
+With eight free slots neither retry policy encountered a full registry. For the no-sleep condition, fixed retry had a lower raw median than reservation, 1.18 versus 1.54~ms. The paired difference was $-0.292$~ms [$-0.82$, 0.04]. These results offer little reason to add a queue solely to accelerate uncongested requests.
+
+In a post hoc sensitivity check, we subtracted the observed hold from each burst duration before pairing. For the 15~ms target, the median serial-minus-reserved differences were 0.145~ms [$-0.10$, 0.66] for one slot, 0.773~ms [0.42, 1.34] for four, and 0.889~ms [0.63, 1.14] for eight. The pattern persists, although policies may perform different amounts of work before release.
+
+\subsection{Version continuity during replacement}
+Across 500 handoffs, 2,000 calls admitted before publication completed against the original public key. Another 500 completed against the newly published key while the writer still waited for earlier users. The harness observed all 500 expected stale-version refusals and all 500 expected denials of a forbidden backend. The 500 planned callback exceptions did not prevent subsequent retirement. Both rings ended with zero native slots in use.
+
+For all 250 \kem{} replacements, occupancy rose from one native slot to two during overlap and returned to one after retirement. The signing workload produced 167 managed and 83 handle-backed replacements. The initial native signing key and the repeating policy schedule yielded 84 native-to-managed transitions, 83 managed-to-native transitions and 83 managed-to-managed transitions. These cases show why a version change and a change in native occupancy must be observed separately.
+
+\begin{table}[t]
+\caption{Elapsed time from writer submission in the forced handoff schedule, in ms. Each row covers 250 rounds.}
+\label{tab:handoff}
+\centering\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Publication observed}&\multicolumn{2}{c}{Writer finished}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Algorithm & Median & 95th pct. & Median & 95th pct.\\
+\midrule
+\kem{} & 0.220 & 0.377 & 1.324 & 2.819\\
+\dsa{} & 0.438 & 1.410 & 5.409 & 10.729\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:handoff} separates first observation of the new version from writer completion. The controller polls the version after submitting the writer to a thread pool. The second timing includes the controller's deliberate delay while checking the replacement and the subsequent four old-version operations. The first signing round took 626.343~ms to complete. The analysis retains this observation. The timestamps cannot distinguish provider initialization from scheduling effects or other causes.
+
+\subsection{Does calibration change decisions?}
+Table~\ref{tab:policy} compares the six strategies. The simple rule had the lowest median total. The adaptive selector was faster in 16 of 30 paired processes. Its median time ratio was 0.988, with an exploratory interval from 0.899 to 1.156. The ratio of the two displayed median totals differs from the median of the 30 paired ratios because the middle observations need not come from the same process.
+
+\begin{table}[t]
+\caption{Session experiment. Medians over 30 processes. Total covers 16 sessions, and p99 covers 424 checked calls per policy per process. Ratios use the simple rule as reference.}
+\label{tab:policy}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Policy & Total (ms) & p99 (ms) & Ratio & 95\% interval\\
+\midrule
+Managed & 320.83 & 7.69 & 1.185 & [1.049, 1.360]\\
+Byte JNI & 521.71 & 12.59 & 1.741 & [1.666, 1.813]\\
+Handle JNI & 399.25 & 12.14 & 1.427 & [1.181, 1.626]\\
+Simple rule & 291.78 & 7.83 & 1.000 & Reference\\
+Slope only & 295.17 & 7.54 & 0.980 & [0.873, 1.203]\\
+Adaptive & 298.34 & 8.23 & 0.988 & [0.899, 1.156]\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[t]
+\centering
+\includegraphics[width=.99\columnwidth]{figures/choices.pdf}
+\caption{Backend choices under the fitted model. Only the two shortest single-worker signing sessions differ from the simple rule. The slope-only policy reproduces the rule in all 16 cases.}
+\label{fig:choices}
+\end{figure}
+
+The fitted costs explain why the strategies are difficult to distinguish (Fig.~\ref{fig:choices}). For a single signing worker, the fitted managed cost in milliseconds is $1.257+1.175n$ and the handle cost is $0.503+1.216n$. The lines cross near 18.3 calls. The model predicts lower costs for handles at two and eight calls and for Java at 32 and 64. For the other 12 scenarios, the model always selects the same backend as the rule.
+
+Consequently, only 10 of 424 calls per process and policy, or 2.36\%, fall in sessions for which the adaptive choice differs. A post hoc comparison confined to those two scenarios gives a median paired adaptive-to-rule total-time ratio of 1.332 [0.983, 1.877]. These data do not demonstrate a benefit even on the cases that changed. The slope-only baseline also illustrates the variation in measured times that can occur when two strategies make identical backend choices.
+
+\subsection{Transfer accounting and fault checks}
+An earlier diagnostic experiment used 30 randomized blocks of six fresh JVMs. Each combination of algorithm and backend generated a key, retrieved its public encoding, ran 100 checked operations and closed normally under G1. A counter at the JNI input-copy site accumulated the number of private-encoding bytes submitted by Java. The byte backend submitted 101 inputs per trial, once for the public-key lookup and once per private operation. Their cumulative sizes were 252,298 bytes for \kem{} and 413,898 bytes for \dsa{}. The other two backends recorded zero at this site.
+
+The final Linux peak resident set size observation followed a garbage collection request and a temporary allocation load. Median within-block handle-minus-byte differences were $-0.945$~MiB [$-1.285$, 0.053] for decapsulation and $-0.336$~MiB [$-1.691$, 1.221] for signing. Both intervals include zero. A process high-water mark includes provider code, runtime structures and unrelated allocations. The counter measures cumulative traffic across one interface. Neither measurement identifies the amount of private material still resident after closure.
+
+The release passed 26 JUnit tests, 34 Python tests and a native registry test. Separate tests injected 16 failures into native staging allocations. All produced the expected failure behavior. Eight retries on existing sessions passed their operation checks. The capacity tests also exercised owner-limit denial, a permit timeout, continued use of the current key, permit reuse and repeated closure. These tests address selected error paths that may be rare during normal benchmarking.
+
+\section{Discussion}
+\subsection{Choosing an admission policy}
+Reserving four of 256 slots reduces the steady owner limit to 252, a cost of 1.56\%. Up to four writers can then prepare or drain concurrently. A service that needs 256 steady owners must add storage or change its replacement protocol.
+
+For eight replacements and a 15~ms hold target, one permit already prevents collisions. Four permits save less than a millisecond at the median relative to serialization. With 255 owners both queues admit only one writer, making a single global permit a reasonable starting point.
+
+At four spare slots with the same hold target, fixed retry completed all 240 requests but discarded 1,578 candidates. Latency alone obscures that work. Useful operational metrics include attempts per completion, queue wait and the oldest lease. A provider that reserves a slot internally before key generation could avoid wasted candidates. Comparing that alternative would isolate the effect of where admission occurs.
+
+\subsection{A deployment decision for a shared service}
+Consider a gateway with 252 independently managed tenant keys, one native owner per tenant, and maintenance batches of eight. Four slots remain for overlap. An operator who wants to avoid capacity failures alone could use the serial queue. If the maintenance window also matters, the measured four-permit comparison provides a reason to test parallel admission under the gateway's own workload. Increasing the reserve to eight would require removing four steady owners or expanding the registry. The eight-slot results cannot be obtained at the original occupancy simply by changing the semaphore.
+
+For a capacity plan, let $N$ be peak steady ownership and $L$ the slots needed for versions retained after active calls finish. A conservative budget satisfies
+\begin{equation}
+ h \leq C-N-L .
+\end{equation}
+Here $L$ is a separately enforced upper bound on retained slots and excludes versions covered by live replacement permits. For $C=256$, $N=252$ and $L=2$, at most two concurrent replacements fit. The prototype has $L=0$. This calculation illustrates a possible retention policy. No tenant traffic or remote key distribution was exercised.
+
+An operator can estimate the avoidable work in a specific batch from the rejected-attempt counter. If one discarded candidate costs an average of $g$ CPU microseconds to generate and dispose of, $F$ rejections consume an estimated $Fg$ CPU microseconds. This quantity needs a separate CPU measurement. The wall-clock differences in this study cannot establish an energy saving, a cloud bill reduction or a service-level guarantee.
+
+\subsection{Limits of protection}
+The relevant failures are accidental stale access, prohibited backend selection and capacity exhaustion among cooperating callers. A native handle stays in the application's address space. It confers no isolation from a compromised process. A zero slot count indicates that the registry released its references. It cannot establish complete erasure of provider, allocator or runtime copies. This evaluation makes no claim about secret recoverability or certification of the underlying implementation.
+
+The local handoff does not distribute public keys to remote peers. A sender may still hold an older public key after publication. Its ciphertext may arrive after the receiver has retired that version. A deployed protocol would need explicit version distribution, a retention policy for delayed messages, and an agreed recovery procedure for failed rollouts. Retaining old versions beyond the last active call would consume additional slots and require a revised capacity bound.
+
+\section{Threats to Validity and Reproducibility}
+\subsection{Workload and timing}
+The pressure experiments use eight writers, 256 slots, one native algorithm and forced overlap. Changing $h$ also changes initial occupancy, so the strongest comparisons hold $h$ fixed. We did not replay production arrivals, test indefinite stalls or bound the waiting population.
+
+All runs share one Debian host without CPU pinning or frequency control. The follow-up median observed hold was 0.532~ms with no added sleep and 15.672~ms with the 15~ms target. Maxima reached 32.052 and 67.507~ms, respectively. JVM startup, host scheduling, active polling and compilation can all influence the timings. Fresh processes and randomized order limit some carryover effects, but cannot supply independent machines. A replication should vary host, provider, registry size, concurrency, reader duration and algorithm before choosing a reserve for deployment.
+
+The cost model fits two points per combination in a single calibration process. A nonlinear setup cost or a poor estimate of future calls could change the decision. The measured call times include verification. Results cannot be used as standalone cryptographic throughput figures. The experiments are exploratory, and the follow-up controls were chosen after inspecting the initial results.
+
+\balance
+\subsection{Reproducing the principal findings}
+The accompanying archive contains an offline dashboard and the source records. The capacity view opens with one free slot. Selecting eight slots changes the direct count from 30 to 240 completions out of 240 and the fixed-retry rejection count from 2,886 to zero. The rotation view shows earlier calls and replacement publication. The selection view exposes the two scenarios in which the fitted decision differs from the simple rule.
+
+For a numerical check, group the initial records by policy and reserve. Sum the completed and rejected columns separately. For the follow-up, match rows by process, reserve and target hold before subtraction. The analysis in the supplement checks those groupings and recomputes the intervals. The standalone \code{check\_schedule.py} enumerates the 128 model cases using only the Python standard library. Its output is independent of the JVM measurements.
+
+\subsection{Next experiment}
+A useful next comparison would move admission into the native registry, reserve capacity before calling the provider and retain the same retirement rule. Another host could replay staggered rotations with a mixture of long and short readers. Measuring per-request queue wait, CPU time spent on discarded candidates and the longest retirement delay would distinguish generation cost from scheduling delay. A stalled-reader test should also verify how the service reports a blocked retirement while continuing to serve the replacement.
+
+\section{Conclusion}
+A key may stop accepting new requests before it stops occupying a slot. The timing of permit return therefore determines whether a replacement can rely on the promised capacity. The bounded model exposes the failure in five steps with two writers and one spare slot. In the initial implementation study, holding capacity through retirement completed all 960 requests and avoided 6,974 unsuccessful candidate publications. Serialization also prevented collisions. Additional permits reduced burst time relative to serialization when several slots were free. The 500 forced handoffs confirmed version continuity in the exercised schedules, while the calibrated backend selector gave no clear advantage over the simple rule. The evidence supports reserving a slot before generating a candidate, keeping it through retirement and sizing concurrency against actual spare capacity.
+
+\urlstyle{same}
+\raggedright
+\begin{thebibliography}{99}
+\bibitem{nist57} E. Barker, “Recommendation for key management: Part 1---General,” Nat. Inst. Standards Technol., Gaithersburg, MD, USA, Special Publication 800-57 Part 1 Rev. 5, May 2020, doi: 10.6028/NIST.SP.800-57pt1r5.
+\bibitem{cloud} Google Cloud, “Key rotation,” \emph{Cloud Key Management Service}. [Online]. Available: \url{https://docs.cloud.google.com/kms/docs/key-rotation}
+\bibitem{fips203} Nat. Inst. Standards Technol., \emph{Module-Lattice-Based Key-Encapsulation Mechanism Standard}, FIPS 203, Aug. 2024, doi: 10.6028/NIST.FIPS.203.
+\bibitem{fips204} Nat. Inst. Standards Technol., \emph{Module-Lattice-Based Digital Signature Standard}, FIPS 204, Aug. 2024, doi: 10.6028/NIST.FIPS.204.
+\bibitem{pkcs} Oracle, “PKCS\#11 reference guide,” in \emph{Java Platform, Standard Edition Security Developer's Guide}, Release 25. [Online]. Available: \url{https://docs.oracle.com/en/java/javase/25/security/pkcs11-reference-guide1.html}
+\bibitem{osslkem} OpenSSL Project, “EVP\_PKEY-ML-KEM,” \emph{OpenSSL 3.5 Documentation}. [Online]. Available: \url{https://docs.openssl.org/3.5/man7/EVP_PKEY-ML-KEM/}
+\bibitem{ossldsa} OpenSSL Project, “EVP\_PKEY-ML-DSA,” \emph{OpenSSL 3.5 Documentation}. [Online]. Available: \url{https://docs.openssl.org/3.5/man7/EVP_PKEY-ML-DSA/}
+\bibitem{singh} H. Singh and Y. Rosomakho, “Beyond algorithm choice: Initial lessons from preparing a large cloud proxy service for post-quantum authentication,” Zscaler, position paper, 2026. [Online]. Available: \url{https://www.ietf.org/slides/slides-pqws-s21-00.pdf}
+\bibitem{rcu} The Linux Kernel, “What is RCU?---‘Read, Copy, Update’,” \emph{The Linux Kernel Documentation}. [Online]. Available: \url{https://docs.kernel.org/RCU/whatisRCU.html}
+\bibitem{linear} M. P. Herlihy and J. M. Wing, “Linearizability: A correctness condition for concurrent objects,” \emph{ACM Trans. Program. Lang. Syst.}, vol. 12, no. 3, pp. 463--492, Jul. 1990, doi: 10.1145/78969.78972.
+\bibitem{welsh} M. Welsh and D. Culler, “Adaptive overload control for busy Internet servers,” in \emph{Proc. 4th USENIX Symp. Internet Technologies and Systems (USITS)}, 2003.
+\bibitem{brooker} M. Brooker, “Exponential backoff and jitter,” \emph{AWS Architecture Blog}, Mar. 4, 2015. [Online]. Available: \url{https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/}
+\bibitem{semaphore} Oracle, “Class Semaphore,” \emph{Java SE 25 API Specification}. [Online]. Available: \url{https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Semaphore.html}
+\bibitem{kalibera} T. Kalibera and R. Jones, “Rigorous benchmarking in reasonable time,” in \emph{Proc. ACM SIGPLAN Int. Symp. Memory Management (ISMM)}, 2013, pp. 63--74, doi: 10.1145/2464157.2464160.
+\bibitem{barrett} E. Barrett, C. F. Bolz-Tereick, R. Killick, S. Mount, and L. Tratt, “Virtual machine warmup blows hot and cold,” \emph{Proc. ACM Program. Lang.}, vol. 1, no. OOPSLA, Art. no. 52, Oct. 2017, doi: 10.1145/3133876.
+\end{thebibliography}
+\end{document}

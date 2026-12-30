@@ -1,0 +1,21 @@
+{
+  "profile": "qualification",
+  "seed": 27031,
+  "platform": "Debian GNU/Linux 13 (trixie)",
+  "kernel": "6.18.64",
+  "machine": "x86_64",
+  "cpus": 9,
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "python": "3.12.16",
+  "java": "openjdk version \"25.0.5.1\" 2026-11-17 LTS",
+  "openssl": "OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)",
+  "gcc": "14.2.0",
+  "cmake": "cmake version 3.28.4",
+  "heap": "128m..512m",
+  "warmup": 2,
+  "measurements": 3,
+  "iteration_ms": 300,
+  "gc_wait_ms": 100,
+  "load_wait_ms": 100,
+  "allocation_mib": 64
+}

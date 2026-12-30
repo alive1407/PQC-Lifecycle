@@ -1,0 +1,103 @@
+order,event
+0,[0.005s][info][gc] Using G1
+0,[1.175s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 99.514ms
+1,[0.008s][info][gc] Using G1
+1,[1.028s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 62.138ms
+10,[0.006s][info][gc] Using G1
+10,[1.225s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 43.800ms
+11,[0.008s][info][gc] Using G1
+11,[0.867s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 61.078ms
+12,[0.007s][info][gc] Using G1
+12,[1.401s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 54.782ms
+13,[0.006s][info][gc] Using G1
+13,[2.434s][info][gc] GC(0) Pause Full (System.gc()) 45M->10M(128M) 47.892ms
+14,[0.005s][info][gc] Using G1
+14,[18.583s][info][gc] GC(31) Pause Full (System.gc()) 12M->10M(128M) 57.738ms
+15,[0.008s][info][gc] Using G1
+15,[0.897s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 72.661ms
+16,[0.008s][info][gc] Using Serial
+16,[2.679s][info][gc] GC(1) Pause Full (System.gc()) 18M->8M(123M) 85.771ms
+17,[0.007s][info][gc] Using G1
+17,[1.602s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 40.878ms
+18,[0.006s][info][gc] Using G1
+18,[6.578s][info][gc] GC(5) Pause Full (System.gc()) 56M->10M(128M) 43.448ms
+19,[0.006s][info][gc] Using G1
+19,[0.929s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 110.413ms
+2,[0.013s][info][gc] Using G1
+2,[2.531s][info][gc] GC(0) Pause Full (System.gc()) 48M->10M(128M) 55.538ms
+20,[0.020s][info][gc] Using G1
+20,[2.446s][info][gc] GC(0) Pause Full (System.gc()) 45M->10M(128M) 87.935ms
+21,[0.026s][info][gc] Using The Z Garbage Collector
+21,[1.158s][info][gc] GC(1) Major Collection (System.gc())
+21,[1.226s][info][gc] GC(1) Major Collection (System.gc()) 46M(9%)->30M(6%) 0.068s
+22,[0.039s][info][gc] Using The Z Garbage Collector
+22,[1.592s][info][gc] GC(1) Major Collection (System.gc())
+22,[1.673s][info][gc] GC(1) Major Collection (System.gc()) 48M(9%)->32M(6%) 0.081s
+23,[0.008s][info][gc] Using G1
+23,[2.301s][info][gc] GC(0) Pause Full (System.gc()) 45M->10M(128M) 46.114ms
+24,[0.007s][info][gc] Using Serial
+24,[2.696s][info][gc] GC(1) Pause Full (System.gc()) 38M->10M(123M) 43.495ms
+25,[0.007s][info][gc] Using G1
+25,[4.356s][info][gc] GC(0) Pause Full (System.gc()) 39M->8M(128M) 66.172ms
+26,[0.011s][info][gc] Using G1
+26,[1.393s][info][gc] GC(0) Pause Full (System.gc()) 45M->10M(128M) 50.341ms
+27,[0.030s][info][gc] Using The Z Garbage Collector
+27,[1.887s][info][gc] GC(1) Major Collection (System.gc())
+27,[2.002s][info][gc] GC(1) Major Collection (System.gc()) 38M(7%)->30M(6%) 0.116s
+28,[0.010s][info][gc] Using Serial
+28,[2.085s][info][gc] GC(1) Pause Full (System.gc()) 10M->8M(123M) 23.595ms
+29,[0.005s][info][gc] Using G1
+29,[0.780s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 61.002ms
+3,[0.005s][info][gc] Using Serial
+3,[0.925s][info][gc] GC(1) Pause Full (System.gc()) 10M->8M(123M) 68.012ms
+30,[0.008s][info][gc] Using G1
+30,[1.817s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 50.125ms
+31,[0.022s][info][gc] Using G1
+31,[1.833s][info][gc] GC(0) Pause Full (System.gc()) 45M->10M(128M) 87.728ms
+32,[0.017s][info][gc] Using G1
+32,[0.836s][info][gc] GC(0) Pause Full (System.gc()) 41M->8M(128M) 42.920ms
+33,[0.005s][info][gc] Using G1
+33,[1.980s][info][gc] GC(0) Pause Full (System.gc()) 45M->10M(128M) 138.704ms
+34,[0.004s][info][gc] Using G1
+34,[1.336s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 55.579ms
+35,[0.006s][info][gc] Using G1
+35,[1.684s][info][gc] GC(0) Pause Full (System.gc()) 45M->10M(128M) 68.264ms
+36,[0.006s][info][gc] Using G1
+36,[0.819s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 69.892ms
+37,[0.005s][info][gc] Using Serial
+37,[0.967s][info][gc] GC(1) Pause Full (System.gc()) 18M->8M(123M) 26.418ms
+38,[0.009s][info][gc] Using G1
+38,[1.415s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 45.088ms
+39,[0.005s][info][gc] Using G1
+39,[1.733s][info][gc] GC(0) Pause Full (System.gc()) 46M->8M(128M) 44.315ms
+4,[0.005s][info][gc] Using G1
+4,[1.549s][info][gc] GC(1) Pause Full (System.gc()) 25M->10M(128M) 41.093ms
+40,[0.006s][info][gc] Using Serial
+40,[2.411s][info][gc] GC(1) Pause Full (System.gc()) 19M->10M(123M) 67.378ms
+41,[0.007s][info][gc] Using G1
+41,[21.790s][info][gc] GC(12) Pause Full (System.gc()) 51M->8M(128M) 46.515ms
+42,[0.006s][info][gc] Using G1
+42,[1.428s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 107.505ms
+43,[0.046s][info][gc] Using The Z Garbage Collector
+43,[2.790s][info][gc] GC(1) Major Collection (System.gc())
+43,[2.870s][info][gc] GC(1) Major Collection (System.gc()) 68M(13%)->30M(6%) 0.080s
+44,[0.008s][info][gc] Using G1
+44,[1.042s][info][gc] GC(0) Pause Full (System.gc()) 46M->8M(128M) 71.403ms
+45,[0.009s][info][gc] Using G1
+45,[1.462s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 45.121ms
+46,[0.040s][info][gc] Using The Z Garbage Collector
+46,[1.718s][info][gc] GC(1) Major Collection (System.gc())
+46,[1.799s][info][gc] GC(1) Major Collection (System.gc()) 38M(7%)->30M(6%) 0.081s
+47,[0.007s][info][gc] Using G1
+47,[14.848s][info][gc] GC(12) Pause Full (System.gc()) 51M->8M(128M) 44.956ms
+5,[0.005s][info][gc] Using G1
+5,[0.799s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 56.392ms
+6,[0.010s][info][gc] Using G1
+6,[1.937s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 81.191ms
+7,[0.010s][info][gc] Using G1
+7,[2.650s][info][gc] GC(0) Pause Full (System.gc()) 39M->8M(128M) 60.305ms
+8,[0.044s][info][gc] Using The Z Garbage Collector
+8,[2.237s][info][gc] GC(1) Major Collection (System.gc())
+8,[2.313s][info][gc] GC(1) Major Collection (System.gc()) 44M(9%)->28M(5%) 0.076s
+9,[0.007s][info][gc] Using G1
+9,[0.722s][info][gc] GC(0) Pause Full (System.gc()) 38M->8M(128M) 51.610ms

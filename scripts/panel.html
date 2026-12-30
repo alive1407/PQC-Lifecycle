@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PQC Lifecycle · Rotation lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142d36;background:#f4f6f2;font:16px/1.5 system-ui,Arial,sans-serif}header{background:#10343c;color:white}header>div,main{width:min(1150px,94vw);margin:auto}header>div,nav,.row,.pillset{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header>div{justify-content:space-between;min-height:78px;padding:14px 0}.brand{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:720;letter-spacing:-.5px}.logo{display:inline-grid;grid-template-columns:repeat(2,11px);gap:3px;transform:rotate(-12deg)}.logo b{background:#6ce0c2;width:11px;height:11px;border-radius:3px}.logo b:last-child{background:#ffcd7b}button,select{cursor:pointer;font:inherit;font-size:14px;font-weight:650;padding:9px 14px;color:#153640;border-radius:8px;border:1px solid #cad7d4;background:white}button:hover{border-color:#04836e}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #db9826;outline-offset:3px}nav button{background:none;color:#c1d8d7;border-color:transparent}nav button[aria-pressed=true]{background:#28525a;color:#fff}button[aria-pressed=true],.primary{background:#006e61;color:white;border-color:#006e61}
+main{padding:32px 0 22px}.eyebrow{font:700 12px/1.4 ui-monospace,monospace;color:#006f65;text-transform:uppercase;letter-spacing:1.4px}h1{font-size:clamp(30px,4vw,46px);line-height:1.11;letter-spacing:-1.65px;margin:10px 0 12px}h2{font-size:20px;line-height:1.26;letter-spacing:-.45px;margin:0 0 8px}p{margin:6px 0;color:#45616a}small,.small{font-size:13px;color:#506973}strong{color:#10343c}.grid{display:grid;grid-template-columns:4fr 6fr;gap:18px;margin:22px 0 16px}.card{padding:24px;background:white;border:1px solid #d8e2de;border-radius:16px;min-width:0}.dark{background:#10343c;color:white;border-color:#10343c}.dark p,.dark small{color:#bfdad9}.dark .eyebrow{color:#7ce2c8}.dark strong{color:#f7fffc}.row{justify-content:space-between}.stat{font-size:36px;font-weight:700;letter-spacing:-1.2px;font-variant-numeric:tabular-nums}.slots{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;margin:16px 0}.slots i{height:8px;background:#47757a;border-radius:2px}.slots i.owner{background:#7be1c3}.slots i.free{background:#ffcd7b}.pillset{gap:6px}.pillset button{min-width:40px}.bar{height:12px;background:#eaf0ef;border-radius:5px;overflow:hidden;margin:9px 0}.bar i{display:block;height:100%;background:#177d78;border-radius:5px;transition:width .3s}.meter{margin:17px 0 12px}.meter b{font-size:18px}.metric{margin:16px 0}.note{background:#e1efea;color:#154942;padding:16px 20px;border-radius:12px;font-size:15px}.muted{color:#61757d}footer{margin-top:24px;padding:13px 0;border-top:1px solid #cfdad6;color:#547078;font-size:12px}table{width:100%;border-collapse:collapse;font-size:14px;text-align:right;font-variant-numeric:tabular-nums}td,th{padding:10px 9px;white-space:nowrap;border-bottom:1px solid #dce6e3}th{color:#476570;font-size:12px;background:#eff4f1}td:first-child,th:first-child{text-align:left}tr.focus{background:#e1f3ed;color:#075e52;font-weight:700}.scroll{overflow:auto}.four{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.four .card{padding:17px}.four .stat{font-size:29px}.ledger{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0 12px}.ledger b{display:block;font-size:25px}.ledger div{padding:13px 16px;border:1px solid #467378;border-radius:10px}.tag{font-size:12px;color:#d3ede8;background:#20515a;border-radius:30px;padding:6px 12px}input{accent-color:#0d785f;width:100%}section[hidden]{display:none}details{font-size:14px;color:#425c66;margin-top:16px}summary{font-weight:650;cursor:pointer}.rule{border-top:1px solid #d9e2df;margin-top:15px;padding-top:12px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.four{grid-template-columns:1fr 1fr}.card{padding:17px}.ledger{gap:5px}.ledger div{padding:10px}.ledger b{font-size:20px}.ledger small{font-size:11px}nav{gap:3px}nav button{padding:7px 8px;font-size:13px}.tag{display:none}header>div{gap:14px}main{padding-top:22px}.stat{font-size:30px}}
+</style></head><body><header><div><span class="brand"><span class="logo"><b></b><b></b><b></b><b></b></span>PQC Lifecycle</span><nav id="nav"><button>01 &nbsp; Capacity</button><button>02 &nbsp; Rotation</button><button>03 &nbsp; Selection</button></nav><span class="tag" id="mode">Recorded study</span></div></header>
+<main>
+<section id="capacity">
+<div class="eyebrow">01 / Registry pressure · ML-KEM-768</div>
+<h1 id="heading"></h1><p>Eight owners request new keys together. Each old key stays in use until its outstanding request finishes.</p>
+<div class="grid"><div class="card dark">
+<div class="eyebrow">Native registry &nbsp; / &nbsp; 256 slots</div><div class="row"><div><div class="stat" id="owners"></div><small>Active owners</small></div><div><div class="stat" id="space" style="color:#ffcd7b"></div><small>Free slots</small></div></div>
+<div id="slots" class="slots" aria-hidden="true"></div><small>Eight mint slots mark the rotating owners. Gold slots can hold replacements.</small>
+</div>
+<div class="card">
+<div class="row"><h2>Completed rotations</h2><div id="reserves" class="pillset" aria-label="Free registry slots"></div></div>
+<p class="small" id="reps"></p><div id="bars"></div>
+<div class="small rule">A full-registry rejection counts one failed allocation attempt. A successful retry can follow several rejections.</div>
+</div></div>
+<div id="conclusion" class="note"></div>
+<details><summary>How the test works and what it costs</summary><p>Every approach starts with the same number of active owners. Direct attempts once. Retry waits 1 ms after a full registry and tries again for up to 5 s. The budget admits at most 256 − h owners and queues replacements behind h fair permits. The owner limit trades capacity for headroom. The laboratory holds eight old leases for a target of 15 ms after the workers start. Completion time includes that delay. Rejected direct replacements keep their previous key active.</p><p>The budget assumes exclusive use of the registry. The synchronized burst is a controlled contention test. General availability, key erasure and service performance under arbitrary traffic remain unmeasured.</p></details>
+</section>
+<section hidden id="rotation">
+<div class="eyebrow" id="eventlabel">02 / Forced overlap · Recorded events</div>
+<h1>Rotate a key while requests are active</h1><p>New requests must use the published version. Four requests admitted earlier can still finish on the previous key.</p>
+<div class="four" id="totals"></div>
+<div class="card dark"><div class="row"><div class="eyebrow" id="algo"></div><small id="eventno"></small></div>
+<div class="ledger"><div><small>Previous version</small><b id="prior"></b><small>4 calls verified</small></div><div><small>New version</small><b id="current"></b><small>1 call verified</small></div><div><small>After draining</small><b id="after"></b><small>Stale access denied</small></div></div>
+<p id="eventtext"></p></div>
+<div class="card" style="margin:12px 0"><div class="row"><div class="pillset"><button id="play" class="primary">Play replay</button><button id="next">Next event</button><button id="jump">Jump to KEM</button></div><span id="counts" class="small"></span></div><input type="range" min="0" value="0" id="seek" aria-label="Rotation event"></div>
+<div class="note" id="explain"></div></section>
+<section hidden id="selection">
+<div class="eyebrow">03 / Backend selection · session experiment</div>
+<h1>Does a cost model beat a simple rule?</h1><p>The rule uses Java for ML-DSA-65 and native handles for ML-KEM-768. The model estimates setup and per-call costs.</p>
+<div class="card" style="margin-top:18px">
+<div class="row"><h2>Six strategies, same workload</h2><span id="studyn" class="small"></span></div>
+<div class="scroll"><table><thead><tr><th>Strategy</th><th>Total (ms)</th><th>Call p99 (ms)</th><th>Paired ratio</th><th>95% interval</th></tr></thead><tbody id="scores"></tbody></table></div>
+<p class="small">Lower is better. Total is the median time for 16 full sessions per process. Ratios compare paired totals with the rule. Call p99 excludes setup and includes independent verification.</p>
+<div class="note" style="margin-top:14px" id="finding"></div></div>
+<div class="card" style="margin-top:16px"><div class="row"><h2>Inspect a single session</h2><div class="pillset"><select id="alg" aria-label="Algorithm"><option value="SIGN">ML-DSA-65</option><option value="KEM">ML-KEM-768</option></select><select id="workers" aria-label="Workers"><option value="1">1 worker</option><option value="4">4 workers</option></select><select id="calls" aria-label="Calls"><option value="2">2 calls</option><option value="8">8 calls</option><option value="32">32 calls</option><option value="64">64 calls</option></select></div></div><div id="detail"></div></div>
+<details><summary>Measurement protocol</summary><p>Calibration used 11 runs at 1 and 24 calls for each backend, algorithm and worker count. The session length is known in advance. The model chooses the lowest predicted total among eligible backends. The slope-only comparison drops the fixed cost. Each fresh JVM ran every strategy in randomized order. The 95% exploratory intervals resample paired JVM blocks 10,000 times. The same-key session API serializes private operations. The measurements apply to this host and workload.</p></details>
+</section>
+<footer id="foot"></footer></main>
+<script>
+const data=/*PAYLOAD*/null;
+const $=id=>document.getElementById(id),fmt=x=>x.toLocaleString('en-US'),live=location.protocol==='http:'&&location.pathname==='/live',audit=data.audit;
+const names={MANAGED:'Managed Java',BYTES:'Byte JNI',HANDLE:'Native handle',ADAPTIVE:'Cost model',RULE:'Simple rule',SLOPE:'Slope only'};
+function tab(i){document.querySelectorAll('main section').forEach((e,j)=>e.hidden=i!==j);document.querySelectorAll('nav button').forEach((e,j)=>e.setAttribute('aria-pressed',i===j))}
+document.querySelectorAll('nav button').forEach((e,i)=>e.onclick=()=>tab(i));tab(live?1:0);
+$('foot').textContent='PQC Lifecycle   /   '+audit.platform+'   /   '+audit.cpu+'   /   Test keys only. Slot counts measure registry state, not physical erasure.';
+function pressure(h){
+const rows=data.pressure.filter(r=>r.reserve===h),labels=['Direct replacement','Retry after 1 ms','Reserved slots + queue'];
+$('heading').textContent='Eight rotations. '+({1:'One free slot.',2:'Two free slots.',4:'Four free slots.',8:'Eight free slots.'})[h];
+$('owners').textContent=256-h;$('space').textContent=h;
+$('slots').innerHTML=Array.from({length:256},(_,i)=>'<i class="'+(i>=256-h?'free':i>=248-h?'owner':'')+'"></i>').join('');
+$('reps').textContent='Choose free slots above. Each row combines '+rows[0].bursts+' bursts of eight requests.';
+$('bars').innerHTML=rows.map((r,i)=>'<div class="meter"><div class="row"><strong>'+labels[i]+'</strong><b>'+r.completed+' / '+r.requested+'</b></div><div class="bar"><i style="width:'+100*r.completed/r.requested+'%;background:'+['#b85139','#4271ab','#008674'][i]+'"></i></div><small>'+fmt(r.rejections)+' full-registry rejections &nbsp; · &nbsp; '+r.median_ms.toFixed(2)+' ms median burst</small></div>').join('');
+$('conclusion').textContent='With '+h+' free '+(h===1?'slot':'slots')+', the queue completed '+rows[2].completed+' of '+rows[2].requested+' requests. Retrying completed '+rows[1].completed+' and encountered '+fmt(rows[1].rejections)+' full-registry rejections. The queue limits steady ownership to '+(256-h)+' keys.';
+document.querySelectorAll('#reserves button').forEach(e=>e.setAttribute('aria-pressed',Number(e.textContent)===h))}
+for(const h of [1,2,4,8]){let b=document.createElement('button');b.textContent=h;b.onclick=()=>pressure(h);$('reserves').append(b)}pressure(1);
+let ev=live?[]:data.events,idx=0,timer;
+function show(i){
+if(!ev.length)return;
+idx=Math.min(ev.length-1,Math.max(0,i));const r=ev[idx];$('seek').max=ev.length-1;$('seek').value=idx;
+$('algo').textContent=(r.algorithm==='SIGN'?'ML-DSA-65':'ML-KEM-768')+'  /  '+names[r.backend];$('eventno').textContent='Event '+(idx+1)+' of '+ev.length;
+$('prior').textContent='v'+(r.version-1);$('current').textContent='v'+r.version;$('after').textContent=r.remaining_slots+' native slot'+(r.remaining_slots===1?'':'s');
+$('eventtext').textContent='Replacement policy: '+(r.policy==='NATIVE_ONLY'?'native handle required':'byte JNI excluded')+'. Native slots during overlap: '+r.overlap_slots+'. Publication observed at '+(r.publication_us/1000).toFixed(2)+' ms. Drain finished by '+(r.rotation_us/1000).toFixed(2)+' ms.';
+$('counts').textContent=r.planned+' planned calls for selection · 5 overlap probes';
+$('totals').innerHTML=[[ev.length,'Recorded rotations'],[ev.length*5,'Verified calls'],[ev.length,'Stale requests denied'],[ev.length,'Policy denials']].map(x=>'<div class="card"><div class="stat">'+fmt(x[0])+'</div><small>'+x[1]+'</small></div>').join('');
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play replay'}
+$('play').onclick=()=>{if(timer){stop();return}if(idx===ev.length-1)show(0);$('play').textContent='Pause';timer=setInterval(()=>{if(idx===ev.length-1)stop();else show(idx+1)},450)};
+$('seek').oninput=e=>{stop();show(+e.target.value)};$('next').onclick=()=>{stop();show((idx+1)%ev.length)};$('jump').onclick=()=>{stop();show(ev.findIndex(x=>x.algorithm==='KEM'))};
+$('explain').textContent='Recorded test. Each replacement blocks the old key from accepting new requests. Earlier requests finish before release. Every event includes a planned exception and a rejected byte-passing request. The totals cover the whole recording.';show(0);
+if(live){
+$('eventlabel').textContent='02 / Local JVM · rotation stream';$('mode').textContent='Rotation live · other tabs recorded';
+$('explain').textContent='Waiting for the first verified event…';
+for(let id of ['play','next','jump','seek'])$(id).disabled=true;
+async function poll(){try{
+let res=await fetch('/events',{cache:'no-store'});if(!res.ok)throw Error();
+let d=await res.json();ev=d.events;show(ev.length-1);
+$('explain').textContent=d.status==='done'?'Run complete. Both rings closed. The registry drained to zero.':d.status==='failed'?'Run failed. Inspect the local terminal.':'Live session. Only verified events appear. The other tabs show archived results.';
+if(d.status==='running')setTimeout(poll,350);else{$('mode').textContent=d.status==='done'?'Live run finished':'Run failed';for(let id of ['play','next','jump','seek'])$(id).disabled=!ev.length}
+}catch(e){$('explain').textContent='Local connection interrupted. Reload to reconnect.'}}poll()}
+$('studyn').textContent=audit.blocks+' JVMs · '+fmt(audit.sessions)+' sessions · '+fmt(audit.checked_calls)+' verified calls';
+$('scores').innerHTML=data.summary.map(s=>'<tr class="'+(['ADAPTIVE','RULE'].includes(s.policy)?'focus':'')+'"><td>'+names[s.policy]+'</td><td>'+s.median_ms.toFixed(2)+'</td><td>'+s.median_p99_ms.toFixed(2)+'</td><td>'+s.ratio_to_rule.toFixed(3)+'</td><td>'+(s.lower==null?'—':s.lower.toFixed(3)+' – '+s.upper.toFixed(3))+'</td></tr>').join('');
+let model=data.summary.find(s=>s.policy==='ADAPTIVE');$('finding').textContent=model.lower==null?'Below ten blocks, intervals are suppressed.':model.lower<=1&&model.upper>=1?'The interval includes 1. These trials do not establish that the cost model is faster than the rule.':'The exploratory interval is '+(model.upper<1?'below':'above')+' 1. Replicate on another host before generalizing.';
+function details(){
+let rows=data.cells.filter(r=>r.algorithm===$('alg').value&&r.calls==+$('calls').value&&r.workers==+$('workers').value);
+let high=Math.max(...rows.map(r=>r.median_ms));$('detail').innerHTML=rows.map(r=>'<div class="metric"><div class="row"><span>'+names[r.policy]+(r.policy===r.selected?'':' → '+names[r.selected])+'</span><b>'+r.median_ms.toFixed(2)+' ms</b></div><div class="bar"><i style="width:'+100*r.median_ms/high+'%"></i></div></div>').join('')}
+for(let id of ['alg','workers','calls'])$(id).onchange=details;details()
+</script></body></html>

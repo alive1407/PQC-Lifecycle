@@ -1,0 +1,12 @@
+{
+  "blocks": 30,
+  "sessions": 2880,
+  "checked_calls": 76320,
+  "rotations": 500,
+  "rotation_calls": 2500,
+  "peak_slots": 2,
+  "stale_denied": 500,
+  "policy_denied": 500,
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "platform": "Debian GNU/Linux 13 (trixie)"
+}

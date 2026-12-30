@@ -1,0 +1,4 @@
+# Preserve original file bytes for SHA-256 evidence replay across platforms.
+* -text
+*.pdf binary
+*.jar binary

@@ -1,0 +1,133 @@
+Terminal excerpts. Temporary paths normalized. Repeated test_trace invocations do not increase the distinct test count.
+
+javac 25.0.5.1
+bcprov-jdk18on-1.87.jar: OK
+junit-platform-console-standalone-6.0.3.jar: OK
+jmh-core-1.37.jar: OK
+jopt-simple-5.0.4.jar: OK
+jmh-generator-annprocess-1.37.jar: OK
+commons-math3-3.6.1.jar: OK
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: <PROJECT>/build/native
+[ 33%] Built target pqc
+[ 66%] Built target registry_test
+[100%] Built target diagnostic
+Internal ctest changing into directory: <PROJECT>/build/native
+Test project <PROJECT>/build/native
+    Start 1: registry_lifecycle
+1/1 Test #1: registry_lifecycle ...............   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.01 sec
+
+Thanks for using JUnit! Support its development at https://junit.org/sponsoring
+
+BC 1.87 SIGN GENERATE destroyed=true refusal=java.lang.IllegalStateException
+BC 1.87 SIGN IMPORT destroyed=true refusal=java.lang.IllegalStateException
+BC 1.87 KEM GENERATE destroyed=true refusal=java.lang.IllegalStateException
+BC 1.87 KEM IMPORT destroyed=true refusal=java.lang.IllegalStateException
+
+Test run finished after 798 ms
+[        14 containers found      ]
+[         0 containers skipped    ]
+[        14 containers started    ]
+[         0 containers aborted    ]
+[        14 containers successful ]
+[         0 containers failed     ]
+[        26 tests found           ]
+[         0 tests skipped         ]
+[        26 tests started         ]
+[         0 tests aborted         ]
+[        26 tests successful      ]
+[         0 tests failed          ]
+
+......
+----------------------------------------------------------------------
+Ran 6 tests in 1.659s
+
+OK
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 1.160s
+
+OK
+Validated 30 blocks x 6 lifecycle conditions on Debian GNU/Linux 13 (trixie)
+Validated 48 lifecycle trials and 48 timing forks. Open <TEMP>/dashboard.html
+.
+----------------------------------------------------------------------
+Ran 1 test in 1.482s
+
+OK
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.173s
+
+OK
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.012s
+
+OK
+16 injected allocation failures passed. 8 in-session retries verified. Registry drained.
+ML-KEM-768   |  100 checked decapsulations per JVM
+Owner     Exit       DER transfers   Bytes in   Slots T1 / T4 / T6
+MANAGED   normal                0          0   0 / 0 / 0
+BYTES     normal              101    252,298   0 / 0 / 0
+HANDLE    normal                0          0   1 / 0 / 0
+HANDLE    held                  0          0   1 / 1 / 1
+Held control closed after T6. These are transfer counts and slot states only.
+PASS: both rings closed, native slots = 0
+PASS: all remaining keys verified, native slots = 0
+bcprov-jdk18on-1.87.jar: OK
+junit-platform-console-standalone-6.0.3.jar: OK
+jmh-core-1.37.jar: OK
+jopt-simple-5.0.4.jar: OK
+jmh-generator-annprocess-1.37.jar: OK
+commons-math3-3.6.1.jar: OK
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+Pilot directory: <PROJECT>/build/pilots/run.H60Mmp4T
+GENERATE_SIGN_MANAGED
+GENERATE_SIGN_BYTES
+GENERATE_SIGN_HANDLE
+GENERATE_KEM_MANAGED
+GENERATE_KEM_BYTES
+GENERATE_KEM_HANDLE
+IMPORT_SIGN_MANAGED
+IMPORT_SIGN_BYTES
+IMPORT_SIGN_HANDLE
+IMPORT_KEM_MANAGED
+IMPORT_KEM_BYTES
+IMPORT_KEM_HANDLE
+12 traces validated. This is a functional pilot only.
+Validated 30 blocks x 6 lifecycle conditions on Debian GNU/Linux 13 (trixie)
+Validated 48 lifecycle trials and 48 timing forks. Open <TEMP>/dashboard.html
+
+Independent end-to-end smoke run with one new session block
+16 injected allocation failures passed. 8 in-session retries verified. Registry drained.
+PASS: reserve bounds, timeout, owner continuity, permit reuse, stale refusal and idempotent close
+Sealed calibration.csv in 4.2s
+Sealed block-01.csv in 3.8s
+PASS: both rings closed, native slots = 0
+PASS: all remaining keys verified, native slots = 0
+{"blocks": 1, "sessions": 96, "checked_calls": 2544, "rotations": 500, "rotation_calls": 2500, "peak_slots": 2, "stale_denied": 500, "policy_denied": 500, "cpu": "INTEL(R) XEON(R) PLATINUM 8573C", "platform": "Debian GNU/Linux 13 (trixie)"}
+
+Browser validation on Chromium
+Passed: replay, four headroom settings, 16 workload filters, phone viewport
+PASS: both rings closed, native slots = 0
+Live 40-event demo passed. Unrelated file routes blocked. No script errors.

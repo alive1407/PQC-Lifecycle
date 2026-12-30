@@ -1,0 +1,128 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<title>Private-key handling in Java post-quantum cryptography | Systems evaluation</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;color:#172f41;font:11pt/1.41 Lato,sans-serif;font-variant-numeric:tabular-nums}
+section{position:relative;page-break-after:always;width:210mm;height:297mm;padding:15mm 18mm 18mm}
+section:nth-of-type(4){font-size:10.5pt;line-height:1.34}section:nth-of-type(4) td{padding:4px 7px}section:last-child{page-break-after:auto}
+header,footer{display:flex;justify-content:space-between;font-size:8.1pt;font-weight:800;letter-spacing:1.35px;text-transform:uppercase}
+header{border-top:3px solid #12344a;padding-top:7px;margin-bottom:21px;color:#087869}
+footer{position:absolute;bottom:11mm;left:18mm;right:18mm;border-top:1px solid #adbdc5;color:#506775;padding-top:7px;font-size:7.7pt}
+h1,h2,h3{margin:0;line-height:1.12}h1,h2{font-family:"Liberation Serif",serif;color:#13364b;letter-spacing:-.55px}h1{font-size:29pt}h2{font-size:23pt;margin-bottom:14px}h3{font-size:13pt;margin:17px 0 6px;color:#086c60}
+p{margin:5px 0 9px}strong,b{font-weight:800}.deck{font-size:13pt;line-height:1.32;color:#456072;margin:10px 0 19px}
+.box{background:#e7f4f1;border-left:3px solid #07816d;padding:12px 15px;margin:12px 0}
+.tag{font-size:8.5pt;text-transform:uppercase;letter-spacing:1.2px;color:#086c60;font-weight:800}
+table{width:100%;border-collapse:collapse;margin:11px 0 5px;font-size:10pt}th,td{padding:6px 7px;text-align:right;border-bottom:1px solid #d6e0e4}th{background:#163a50;color:white;font-size:9pt}td:first-child,th:first-child{text-align:left}tr:nth-child(odd) td{background:#f2f6f7}
+.left td,.left th{text-align:left;vertical-align:top}.left td:first-child{font-weight:bold;white-space:nowrap}
+.caption{color:#4b6474;font-size:9.3pt;line-height:1.32;margin-top:5px}.refs p{font-size:9.6pt;line-height:1.32;margin:5px 0}a{color:#0b665f;text-decoration:underline}
+.grid{display:flex;gap:12px;margin:14px 0}.grid div{flex:1;border-top:3px solid #138473;background:#eff5f5;padding:10px 11px;font-size:10pt}.grid b{display:block;font-size:18pt}
+code{font-size:9pt}svg{display:block;width:100%;margin-top:10px}.compact td{padding:4px 7px}
+</style>
+<section><header><span>Post-quantum systems / Research report</span><span>28 December 2026</span></header>
+<h1>Private-key handling in Java-based post-quantum cryptography</h1>
+<div class="deck">An evaluation of handle-based native execution for ML-KEM-768 and ML-DSA-65</div>
+<div class="tag">Abstract</div>
+<p>A Java application can repeatedly submit an encoded private key to native code or keep a native key alive and pass an identifier. We compare these choices with a managed Java provider. We measure the volume of private-key encoding submitted to a specific JNI input path, session lifetime, resource use and operation cost. The study uses 48 diagnostic conditions, 30 additional process blocks for six core conditions, and a separate exploratory timing grid.</p>
+<p>With 100 generated-key operations, byte-passing JNI submitted 252,298 bytes for decapsulation and 413,898 bytes for signing, including one public-key lookup. The handle path submitted zero through that helper. A deliberately retained handle stayed registered through a GC request and allocation load. In single-thread samples, median latency was lower for handles than for byte passing in both algorithms. Each timing cell has one fork. Both paired peak RSS intervals included zero. The reduction in recoverable private-key material remains unknown.</p>
+<div class="grid"><div><b>228</b>fresh diagnostic JVMs</div><div><b>79,824</b>checked operations</div><div><b>48</b>independent JMH forks</div></div>
+<h3>1 &nbsp; Research question</h3>
+<p>Under the original threat model an adversary can read a process snapshot but cannot execute code inside the application. How much private-key material could they recover? Answering that question requires evidence about memory contents. This evaluation instead asks three narrower questions whose answers are directly observable in the application.</p>
+<p><b>RQ1.</b> How much private-key encoding crosses the monitored Java-to-native boundary as reuse increases? <b>RQ2.</b> When does application access end under normal, exceptional and deliberately delayed cleanup? <b>RQ3.</b> How do sample latency and throughput vary with the execution model and concurrency?</p>
+<div class="box"><b>Scope of the result.</b> Volume sums repeated transfers, including identical bytes. It does not quantify distinct bytes, resident copies, persistence of freed data or a recovery probability. No process or heap images were collected.</div>
+<p class="caption"><b>Keywords</b> &nbsp; Post-quantum cryptography · Java Native Interface · key ownership · resource lifetime · benchmarking</p>
+<footer><span>Systems evaluation &nbsp; / &nbsp; Qualification study</span><span>01 / 06</span></footer></section>
+
+<section><header><span>System design</span><span>Implementation and trust boundary</span></header>
+<h2>2 &nbsp; Three ways to own the same key</h2>
+<p>We use the parameter sets specified in FIPS 203 and 204 [1, 2]. A Java session offers public-key retrieval, signing or decapsulation, and close. The selected provider implements the primitive. Java synchronizes operations and close on each session. Different keys can execute concurrently.</p>
+<svg viewBox="0 0 650 205" xmlns="http://www.w3.org/2000/svg">
+<rect width="310" height="203" fill="#edf3f8"/><rect x="333" width="317" height="203" fill="#e3f3ef"/>
+<g font-family="Lato" font-size="13" font-weight="bold" fill="#193b52">
+<text x="16" y="22">JAVA  /  SESSION</text><text x="347" y="22">NATIVE  /  OPENSSL 3.5.10</text>
+<path d="M322 1V204" stroke="#6b8593" stroke-dasharray="4 4"/>
+<rect x="14" y="35" width="282" height="41" rx="5" fill="#5168bb"/><rect x="14" y="92" width="203" height="40" rx="5" fill="#b44f25"/><rect x="14" y="150" width="203" height="40" rx="5" fill="#047868"/>
+<g fill="white"><text x="26" y="60">A   BC provider owns private key</text><text x="26" y="117">B   Mutable PKCS#8 array</text><text x="26" y="175">C   Opaque identifier</text></g>
+<text x="349" y="59">No project JNI key import</text>
+<path d="M222 117H387M222 175H387" stroke="#183b4f" stroke-width="2"/>
+<path d="M386 111l10 6-10 6zm0 58l10 6-10 6z"/>
+<text x="235" y="107">DER on every call</text><text x="235" y="165">Token per call</text>
+<text x="403" y="111">Decode temporary key</text><text x="403" y="128">Use, release and clear staging</text>
+<text x="403" y="169">Acquire registered key</text><text x="403" y="186">Use and release lease</text></g></svg>
+<p class="caption"><b>Figure 1.</b> Private-key ownership during use. Public inputs, returned signatures and shared secrets are omitted. The process boundary encloses both columns.</p>
+<h3>Generation and saved-key import</h3>
+<p>A uses Bouncy Castle (BC) 1.87 for generation and PKCS#8 import. B uses OpenSSL to generate a key and returns an encoding to Java, or reads a test encoding in Java and validates it via JNI. C generates inside OpenSSL or reads a restricted fixture directly in C. Only C retains the same native key across calls. C has no private-key export operation. KEM shared secrets still return to Java. Callers clear their owned arrays after comparison.</p>
+<h3>Handle safety and close</h3>
+<p>A table of 256 slots pairs a generation number with a slot index. Lookup checks bounds, generation, algorithm and closing state. A lease increments the user count before waiting for the per-key mutex. Retirement denies new leases, drains users and waiters, detaches the key and releases it outside the global lock. An exhausted generation is retired. Java close is idempotent after success and preserves a cleanup failure. These predictable identifiers are lifecycle references, not authentication credentials.</p>
+<h3>Why compare B with C?</h3>
+<p>Both call the OpenSSL default provider [3]. Their difference includes transfer, decoding, key reuse, locking and release. The experiment cannot attribute the whole difference to crossing JNI. Comparisons with A also change provider, random-number generation and object construction.</p>
+<footer><span>Architecture &nbsp; / &nbsp; Java and native ownership</span><span>02 / 06</span></footer></section>
+
+<section><header><span>Methods</span><span>Sampling and inference</span></header>
+<h2>3 &nbsp; Experimental protocol</h2>
+<p>Each diagnostic trial starts a fresh JVM with 128 MiB initial and 512 MiB maximum heap. The host exposed nine logical CPUs on an Intel Xeon Platinum 8573C, Debian 13 x86-64, kernel 6.18.64. We used Corretto 25.0.5.1, GCC 14.2, OpenSSL 3.5.10 and BC 1.87. These measurements come from the workspace, separate from the Ubuntu development pilot.</p>
+<table class="left"><tr><th>Experiment</th><th>Condition within each of six algorithm × backend combinations</th></tr>
+<tr><td>E1 · Generate</td><td>One call under G1, including generation and close in the trace.</td></tr>
+<tr><td>E2 · Import</td><td>One call under G1. Backends share a temporary test fixture per algorithm.</td></tr>
+<tr><td>E3 · Reuse</td><td>1, 100 and 10,000 generated-key calls. The one-call cell is shared with E1.</td></tr>
+<tr><td>E4 · Collector</td><td>Serial, G1 and ZGC at 100 calls. G1 is shared with E3.</td></tr>
+<tr><td>E5 · Cleanup</td><td>One call followed by an application exception or a deliberately held session.</td></tr>
+<tr><td>E6 · JMH</td><td>Separate sample-time and throughput forks at 1, 4, 16 and 64 threads.</td></tr></table>
+<p class="caption"><b>Table 1.</b> Eight unique diagnostic cases per combination. The short profile uses one randomized block for E1–E5 and another sequence for E6. The six G1, generated, 100-call conditions receive an additional 30 blocks. No other cell inherits that sample size.</p>
+<h3>Checkpoint semantics</h3>
+<p><b>T0</b> follows provider loading. <b>T1</b> observes an open session. <b>T2</b> occurs before the only call or between calls at the midpoint. It cannot see inside a provider operation. <b>T3</b> follows independent JDK verification or agreement for every call. <b>T4</b> follows the cleanup decision. <b>T5</b> follows a GC request and a 100 ms wait. <b>T6</b> follows 64 MiB of unrelated allocations and another 100 ms. Retained controls close after T6. A GC request is advisory [4].</p>
+<p>We read heap use from MemoryMXBean, peak RSS from Linux VmHWM, and an allocator estimate from glibc mallinfo2 (uordblks + hblkhd) [5]. The latter omits allocations and cannot isolate OpenSSL. The summed collector bean count may include different kinds of events. A diagnostic-only thread-local counter records completed Java-to-C array transfers in the DER helper. It excludes generation output, tokens, public data and provider-internal activity.</p>
+<h3>Replication and uncertainty</h3>
+<p>We randomize execution order within blocks. Each repeated block pairs all six conditions in time. For memory outcomes we report medians and the median of within-block handle-minus-reference differences, with exploratory 95% percentile intervals from 10,000 block resamples (seed 991). Operations within a JVM are dependent [6, 7]. There is no multiplicity correction, formal power claim or significance test. Timing forks yield descriptive results only.</p>
+<footer><span>Methods &nbsp; / &nbsp; Process-level replication</span><span>03 / 06</span></footer></section>
+
+<section><header><span>Results</span><span>Boundary traffic and lifetime</span></header>
+<h2>4 &nbsp; Key traffic grows with reuse</h2>
+<p>For a generated byte-passing key of encoded length <i>L</i>, the diagnostic workload submits <b>(n + 1)L</b> bytes. The extra request retrieves the public key for verification. Import adds one validation request. We checked the native counter against these identities. Here <i>L</i> was 2,498 bytes for ML-KEM-768 and 4,098 bytes for ML-DSA-65. These lengths describe the particular PKCS#8 encodings used here, not requirements of the standards.</p>
+<table><tr><th>Origin</th><th>Calls</th><th>B transfers</th><th>B · KEM bytes</th><th>B · DSA bytes</th><th>C · both</th></tr>
+<tr><td>Generated</td><td>1</td><td>2</td><td>4,996</td><td>8,196</td><td>0</td></tr>
+<tr><td>Generated</td><td>100</td><td>101</td><td>252,298</td><td>413,898</td><td>0</td></tr>
+<tr><td>Generated</td><td>10,000</td><td>10,001</td><td>24,982,498</td><td>40,984,098</td><td>0</td></tr>
+<tr><td>Imported</td><td>1</td><td>3</td><td>7,494</td><td>12,294</td><td>0</td></tr></table>
+<p class="caption"><b>Table 2.</b> Cumulative bytes at T3 under G1. A also registers zero through this helper because it uses the BC provider. That zero illustrates why the metric cannot rank private-key residue.</p>
+<h3>Access after close</h3>
+<p>In the 48-condition survey, 42 sessions closed by T4, including six application-exception paths. The six intentionally retained sessions stayed open through T6. Only the two retained native handles occupied registry slots at T4–T6. Every worker checked an empty registry on exit. The summed GC counter increased between T4 and T5 in all 48 cases. This observation does not imply that any specific object was collected.</p>
+<h3>Resource use under repetition</h3>
+{{MEMORY}}
+<p class="caption"><b>Table 3.</b> T6 medians in MiB from 30 fresh processes per row, generated keys, G1, 100 operations. RSS is a cumulative high-water mark. The heap and glibc readings are point observations.</p>
+<div class="box">{{EFFECT}}</div>
+<p>For handle KEM, peak RSS was 109.7 MiB under Serial, 125.7 under G1 and 156.9 under ZGC. One observation per collector cannot establish a ranking.</p>
+<footer><span>Diagnostic results &nbsp; / &nbsp; 1,596 stage records</span><span>04 / 06</span></footer></section>
+
+<section><header><span>Results</span><span>Separate JMH trials</span></header>
+<h2>5 &nbsp; Latency and throughput diverge</h2>
+<p>JMH 1.37 [8] ran one fresh key per thread under G1. We excluded generation, import, independent verification and close. Signing used a fixed 1 KiB message. Decapsulation reused one valid ciphertext per thread and included clearing the returned secret. Separate forks measured sampled time and total throughput. Each used two 300 ms warmups and three 300 ms measurements. This is a harness qualification, with no steady-state guarantee.</p>
+{{LATENCY}}
+<p class="caption"><b>Table 4.</b> One thread. Median and P95 are JMH sample percentiles. Throughput comes from a different fork. The two measures need not be reciprocal.</p>
+{{CHART}}
+<p class="caption"><b>Figure 2.</b> Throughput in operations per second. Horizontal positions represent 1, 4, 16 and 64 threads. Each panel has its own vertical scale, starting at zero. Each point is a single fork.</p>
+<h3>Where the ordering changes</h3>
+<p>At one thread, handle median latency was 52.8% below byte JNI for decapsulation and 38.7% below it for signing. The byte path also pays for parsing a key on each operation. The managed implementation recorded the highest single-thread signing throughput. A single ranking would conceal how results depend on operation and metric.</p>
+<p>At 16 threads, handle signing had a lower median (2.07 versus 3.94 ms), yet measured throughput was 1,979 versus 2,015 operations/s for byte JNI. The small reversal could be noise. At 64 threads, handle signing P95 reached 108.0 ms. Oversubscription on nine visible CPUs, scheduling, JIT activity, GC and uncontrolled host load limit interpretation. We did not measure many threads contending on one key.</p>
+<footer><span>Performance &nbsp; / &nbsp; One fork per cell and mode</span><span>05 / 06</span></footer></section>
+
+<section><header><span>Discussion</span><span>Validity and reproducibility</span></header>
+<h2>6 &nbsp; What the evidence supports</h2>
+<p>Earlier work examined long-lived data after deallocation [9] and unreachable secrets in HotSpot [10]. BC issue 2366 [11] and the associated public PQC memory-residency project motivate version-specific testing. Our contribution is a reproducible comparison of three ownership contracts with explicit transfer accounting, negative controls and separately timed operations. We claim neither priority nor a replication of earlier memory-content findings.</p>
+<h3>Correctness and failure controls</h3>
+<p>We verified JDK interoperability in each diagnostic batch. BC 1.87 reported destruction and refused reuse with IllegalStateException for both algorithms and both origins. Selected NIST ACVP examples [12] checked ML-KEM decapsulation across all backends (86, 87, including implicit rejection) and BC low-level ML-DSA verification (32, 33). The latter tests a verifier, not deterministic signing. This partial coverage is not module validation. Additional tests covered damaged imports, stale identifiers, simultaneous close, table capacity and draining.</p>
+<h3>Limits and conclusion</h3>
+<p>The handle design removes repeated private DER submissions from the observed JNI path. It retains a native owner that a missed close can prolong. A process reader may still see native memory, Java shared secrets or provider scratch. Cleanup calls, allocator accounting and a missing observation cannot establish erasure. Provider storage choices and secure-memory settings can also change visibility. Data recovery, residue duration and unique exposed bytes remain unanswered.</p>
+<p>Reproduction starts with the archived evidence and dashboard. For stronger timing evidence, freeze the host and source versions, isolate load, check warmup behavior and run independent extended blocks. Keep later Ubuntu measurements separate. The supplied extended 30-block schedule has not been executed.</p>
+<h3>References and primary sources</h3>
+<div class="refs">
+<p>[1–2] NIST. <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203, Module-Lattice-Based Key-Encapsulation Mechanism Standard</a> and <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204, Module-Lattice-Based Digital Signature Standard</a>. 2024.</p>
+<p>[3] OpenSSL 3.5. <a href="https://docs.openssl.org/3.5/man7/EVP_PKEY-ML-KEM/">EVP_PKEY-ML-KEM</a> and <a href="https://docs.openssl.org/3.5/man7/EVP_PKEY-ML-DSA/">EVP_PKEY-ML-DSA</a>. Default-provider key management.</p>
+<p>[4–5] Oracle, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/System.html#gc()">Java SE 25, System.gc()</a>. Linux man-pages, <a href="https://man7.org/linux/man-pages/man3/mallinfo.3.html">mallinfo2(3)</a>.</p>
+<p>[6] A. Georges, D. Buytaert and L. Eeckhout. <a href="https://biblio.ugent.be/publication/417084">Statistically Rigorous Java Performance Evaluation</a>. OOPSLA, 2007.</p>
+<p>[7] T. Kalibera and R. Jones. <a href="https://doi.org/10.1145/2464157.2464160">Rigorous Benchmarking in Reasonable Time</a>. ISMM, 2013.</p>
+<p>[8] OpenJDK. <a href="https://github.com/openjdk/jmh">Java Microbenchmark Harness</a>, release 1.37.</p>
+<p>[9] J. Chow et al. <a href="https://www.usenix.org/conference/14th-usenix-security-symposium/shredding-your-garbage-reducing-data-lifetime-through">Shredding Your Garbage: Reducing Data Lifetime Through Secure Deallocation</a>. USENIX Security, 2005.</p>
+<p>[10] A. Pridgen, S. Garfinkel and D. Wallach. <a href="https://aisel.aisnet.org/hicss-50/st/cybersecurity_and_sw_assurance/6/">Present but Unreachable</a>. HICSS, 2017.</p>
+<p>[11] BC Java. <a href="https://github.com/bcgit/bc-java/issues/2366">Issue 2366, PQC private-key destruction</a>. Issue report and discussion, 2026.</p>
+<p>[12] NIST. <a href="https://github.com/usnistgov/ACVP-Server/tree/3adf0837732eab0f801b387692b2db2166687208/gen-val/json-files">ACVP-Server examples</a>, revision 3adf0837. Group 5 (KEM) and group 3 (DSA).</p>
+</div>
+<footer><span>Discussion &nbsp; / &nbsp; Linked references</span><span>06 / 06</span></footer></section></html>

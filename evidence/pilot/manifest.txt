@@ -1,0 +1,28 @@
+Linux 6.18.64 x86_64
+openjdk version "25.0.5.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Corretto-25.0.5.1.2 (build 25.0.5.1+2-LTS)
+OpenJDK 64-Bit Server VM Corretto-25.0.5.1.2 (build 25.0.5.1+2-LTS, mixed mode, sharing)
+OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+cmake version 3.28.4
+14.2.0
+Python 3.12.16
+af694e09b4ebf0f617ef3959436d09f784cc6e0d94320ef7decde0df9578ff72  build/native/libpqc.so
+12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa  .deps/bcprov-jdk18on-1.87.jar
+3ba0d6150af79214a1411f9ea2fbef864eef68b68c89a17f672c0b89bff9d3a2  .deps/junit-platform-console-standalone-6.0.3.jar
+725fe46e39ddc801e7fd4c135aaab8a86bbb6f54bbe69bdfcc29563fd0ff9c28  native/CMakeLists.txt
+0bcf451c2aa1d4c1ff3bb1d3fb92f9f312442528cbd5b8ab1f11c481fee3e5b1  native/bridge.c
+9be1c9730556c4ed1259b8c04af6fccb1369b57fe648400ce03115cb86ec79ed  native/registry.c
+74fb7677dd6bba55fc7bad8b793b6455302cb1033d310ecc69b409638458ede5  native/registry.h
+ed64ed5d20b01625702bf8240a55e9915deccfa4154570c2e29a20a5a6f8a5ff  native/registry_test.c
+68cb9a3d135fa6c20ba13610ed6f859224344c456ac26c7308b33f51398cb25f  scripts/check_trace.py
+50706f2f1a97f2c38812aaa81d1c1e9b82b970e852eb964ae4869fde67c44e1f  scripts/deps.sh
+9b26363bbd3c90cfa271b950076606b6e6097628044f3d1177919c629eb9aa02  scripts/pilot.sh
+f3f6fda58a038825d35a7064424da9e9a7a59eceabb570feab3cf6f76360b09f  scripts/test.sh
+5208f165fe0b5a1676297d060439d6aae93bda903592489b285285f7e223b958  scripts/test_trace.py
+74cc777bd34f86f934247cbb42f2d1ee0d756f91f2fd374ea995eed48175b331  src/main/java/lab/pqc/Algorithm.java
+31ce1885077c9d46d376994f7e1020c795f487b04fd6901af6786fa346d6de7d  src/main/java/lab/pqc/Backend.java
+5518c96e25194d1c4e8df2a59ec3ed9f128e9c210f674539845a6970706d4428  src/main/java/lab/pqc/Bridge.java
+ddb46240e210715a7d83b358543c37b0e19e01986ada55036fadecdcf6376cd7  src/main/java/lab/pqc/Managed.java
+f146c9cb784d753ba3a48a8b6e4be9e45a4a800ab727081962ed116b43c4d323  src/main/java/lab/pqc/Origin.java
+4a8b1f6c0046c84aa13cbb3d93c955573bebf36015f05bec85b42c4e59dc4c64  src/main/java/lab/pqc/Pilot.java
+e68165c81d584f18d890b7a35a93d318fb14b4662b6c6427aba4a3303e03983e  src/main/java/lab/pqc/Session.java

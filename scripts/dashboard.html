@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Key ownership · PQC laboratory</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#152d40;background:#f1f4f6;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}header{background:#102b40;color:#fff;padding:24px 0 30px}main,.wrap{width:min(1150px,94vw);margin:auto}h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4.5vw,52px);line-height:1.15;letter-spacing:-.045em;margin:22px 0 8px}h2{font-size:22px;letter-spacing:-.03em}h3{font-size:17px;margin-bottom:6px}header p{color:#cfdeeb;max-width:775px}.eyebrow,small,label{font-size:11px;text-transform:uppercase;font-weight:750;letter-spacing:.105em}header .eyebrow{color:#80e5cd}.row,nav,.legend{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}nav{margin:18px 0}button,select{cursor:pointer;font:inherit;color:#193449;border:1px solid #ced8df;border-radius:7px;padding:9px 13px;background:white}button.active{color:white;background:#163b55;border-color:#163b55}button:hover,select:hover{border-color:#007966}button:focus-visible,select:focus-visible{outline:3px solid #f38341}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.duo{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}section,article{background:white;border-radius:12px;border:1px solid #dce3e8;padding:22px;margin-bottom:16px;min-width:0}article{border-top:4px solid var(--c);padding:16px 20px}strong{font-weight:720}.value{font-size:31px;font-weight:700;letter-spacing:-.04em}small,.note,footer{color:#526a7b}.note,footer{font-size:13px}.legend{justify-content:flex-start;font-size:13px;margin-top:15px;gap:18px}i{display:inline-block;width:11px;height:11px;background:var(--c);border-radius:3px;margin-right:5px}.bar{height:19px;background:#eef2f5;border-radius:3px}.bar div{background:var(--c);height:100%;border-radius:3px}.barline{display:grid;grid-template-columns:78px 1fr 92px;align-items:center;gap:10px;margin:20px 0;font-size:13px}.barline b{text-align:right}table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0}td,th{text-align:right;padding:10px 5px;border-bottom:1px solid #e6ebee;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{color:#526a7b;font-size:12px}.accent{background:#e2f4ef;color:#105949;padding:12px 16px;border-radius:7px;margin:12px 0}.warning{padding:14px 18px;border-left:4px solid #b57829;background:#fff7e9;color:#684612;font-size:14px;margin-bottom:18px}.scroll{overflow:auto}svg{width:100%;display:block}footer{margin:20px 0 40px}.tabs{display:flex;flex-wrap:wrap;gap:5px}.tabs button{font-size:14px}.route{padding:14px 0;border-bottom:1px solid #ebeff1}.route b{display:block;margin-bottom:6px}.route span{color:#526a7b}details{margin:12px 0}summary{cursor:pointer;font-weight:bold}
+@media(max-width:770px){.grid,.duo{grid-template-columns:1fr;gap:0}article{margin-bottom:8px}.value{font-size:25px}section{padding:16px}.barline{grid-template-columns:65px 1fr 77px}select{max-width:100%}}
+</style></head><body>
+<header><div class="wrap"><div class="row"><div class="eyebrow">PQC / Systems laboratory</div><small style="color:#c9d9e9" id="scope"></small></div>
+<h1>What crosses the Java boundary?</h1><p>Follow a private key through three implementations. Compare the cost of passing its encoding on every call with the cost of reusing a native handle.</p></div></header>
+<main><nav><div class="tabs"><button data-tab="0">Ownership</button><button data-tab="1">Performance</button><button data-tab="2">Checkpoints</button><button data-tab="3">Evidence</button></div>
+<select aria-label="Algorithm" id="alg"><option value="SIGN">ML-DSA-65 · Sign</option><option value="KEM">ML-KEM-768 · Decapsulate</option></select></nav>
+<div id="view"></div>
+<div class="warning"><b>Interpretation limit.</b> An empty registry shows that no slot remains occupied. Zero traffic means the monitored import path received no private DER. Neither observation proves erasure or resistance to a process dump.</div>
+<footer id="foot"></footer></main>
+<script>
+const D=/*DATA*/null;
+const $=s=>document.getElementById(s),B=['MANAGED','BYTES','HANDLE'],N=['Managed','Byte JNI','Handle'],C=['#5168bb','#c45b29','#00816b'];
+const fmt=(x,d=0)=>Number(x).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
+let tab=0,thread=1,metric='p50_us',scenario=1,measure='slots';
+const plans=[['GENERATE',1,'G1','normal','Generate · 1 call'],['GENERATE',100,'G1','normal','Generate · 100 calls'],['GENERATE',10000,'G1','normal','Generate · 10,000 calls'],['IMPORT',1,'G1','normal','Import · 1 call'],['GENERATE',100,'Serial','normal','Serial GC · 100 calls'],['GENERATE',100,'Z','normal','ZGC · 100 calls'],['GENERATE',1,'G1','exception','Exception · finally close'],['GENERATE',1,'G1','held','Missed close · held until T6']];
+function rows(p){let [o,n,g,x]=plans[p];return B.map(b=>D.life.filter(r=>r.algorithm===$('alg').value && r.backend===b && r.origin===o && r.operations===n && r.collector===g && r.path===x))}
+function legend(){return '<div class="legend">'+N.map((n,i)=>'<span><i style="--c:'+C[i]+'"></i>'+n+'</span>').join('')+'</div>'}
+function table(head,data){return '<div class="scroll"><table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+data.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+function choice(id,opts,sel){return '<select aria-label="'+id+'" id="'+id+'">'+Object.entries(opts).map(([k,v])=>'<option value="'+k+'" '+(String(sel)===k?'selected':'')+'>'+v+'</option>').join('')+'</select>'}
+function cards(vals,unit){return '<div class="grid">'+N.map((n,i)=>'<article style="--c:'+C[i]+'"><small>'+n+'</small><div class="value">'+vals[i]+'</div><div class="note">'+unit+'</div></article>').join('')+'</div>'}
+function bars(v){return v.map((x,i)=>'<div class="barline"><strong>'+N[i]+'</strong><div class="bar"><div style="--c:'+C[i]+';width:'+100*x/Math.max(...v)+'%"></div></div><b>'+fmt(x,1)+'</b></div>').join('')}
+function overview(){
+ let a=rows(1),width=a[1][3].submitted_bytes/a[1][3].submissions;
+ return cards(a.map(s=>fmt(s[3].submitted_bytes)),'bytes submitted by T3 · 100 calls')+
+ '<div class="duo"><section><h2>Three ownership models</h2>'+[
+ ['A · Java provider','The BC private key stays in Java. No application JNI import occurs. Close requests provider destruction.'],
+ ['B · Pass the encoding','Java owns a mutable array. Native code parses the encoding for the public-key lookup and every operation.'],
+ ['C · Reuse a handle','OpenSSL owns the key. Java presents a generation and slot identifier. Close revokes access and drains active operations.']].map((r,i)=>'<div class="route"><b style="color:'+C[i]+'">'+r[0]+'</b><span>'+r[1]+'</span></div>').join('')+
+ '</section><section><h2>Why 101 submissions?</h2><div class="accent">1 public-key lookup + 100 calls × one encoding per request. Each encoding occupies <b>'+fmt(width)+' bytes</b> in this run.</div>'+
+ table(['Calls','Byte JNI transfers','Byte JNI bytes','Handle bytes'],[0,1,2].map(i=>{let r=rows(i);return [fmt(plans[i][1]),r[1][3].submissions,fmt(r[1][3].submitted_bytes),r[2][3].submitted_bytes]}))+
+ '<p class="note">Generated sessions, G1. Counted at the native DER input helper. Repeated submissions of the same encoding count repeatedly. The Java provider follows a separate path.</p></section></div>'
+}
+function performanceView(){
+ let data=t=>B.map(b=>D.perf.find(r=>r.algorithm===$('alg').value&&r.threads===t&&r.backend===b));
+ let results=data(thread),v=results.map(r=>r[metric]),ratio=v[2]/v[1];
+ let labels={p50_us:'Median latency · µs',p95_us:'P95 latency · µs',ops_s:'Throughput · ops/s'};
+ return '<section><div class="row"><h2>One generated key per thread</h2>'+choice('threads',{1:'1 thread',4:'4 threads',16:'16 threads',64:'64 threads'},thread)+choice('metric',labels,metric)+'</div>'+bars(v)+
+ '<p class="accent">Handle / Byte JNI = <b>'+fmt(ratio,2)+'×</b> for this metric. '+(metric==='ops_s'?'Higher throughput is better.':'Lower latency is better.')+'</p><p class="note">Independent JMH forks for sampling and throughput. '+D.blocks+' fork(s) per cell and mode. '+(D.blocks===1?'Exploratory results. A single fork cannot establish a stable ranking.':'Shown as medians across forks.')+'</p></section>'+
+ '<section><h2>'+labels[metric]+' by concurrency</h2>'+table(['Threads',...N],[1,4,16,64].map(t=>[t,...data(t).map(r=>fmt(r[metric],2))]))+'<p class="note">Signing uses a 1 KiB message. KEM uses a valid, repeated ciphertext and includes clearing the returned shared secret. Key creation and close are outside the timer.</p></section>'
+}
+function chart(series){
+ let max=Math.max(1,...series.flat()),s='<svg viewBox="0 0 660 246" role="img" aria-label="Stage trend, exact values in table below">';
+ for(let i=0;i<=4;i++){let y=202-i*44;s+='<path d="M65 '+y+' H630" stroke="#dfe6ea"/><text x="58" y="'+(y+4)+'" text-anchor="end" font-size="13" fill="#526a7b">'+fmt(max*i/4,max<5?2:1)+'</text>'}
+ for(let i=0;i<7;i++)s+='<text x="'+(70+i*92)+'" y="229" font-size="14" text-anchor="middle">T'+i+'</text>';
+ series.forEach((r,i)=>{let p=r.map((x,k)=>[70+k*92,202-176*x/max]);s+='<polyline points="'+p.map(x=>x.join(',')).join(' ')+'" fill="none" stroke="'+C[i]+'" stroke-width="3" stroke-dasharray="'+['','8 6','3 2'][i]+'"/>'+p.map(x=>'<circle cx="'+x[0]+'" cy="'+x[1]+'" r="'+(7-i*2)+'" fill="'+C[i]+'"/>').join('')});return s+'</svg>'
+}
+function checkpoints(){
+ let units={slots:'Native registry slots',open:'Open sessions',heap_bytes:'Used heap · MiB',rss_kib:'Peak RSS · MiB',glibc_bytes:'glibc estimate · MiB',gc:'GC bean count',submitted_bytes:'Submitted DER · MiB',submissions:'DER submissions'};
+ let a=rows(scenario),div=measure.endsWith('bytes')?1048576:measure==='rss_kib'?1024:1,v=a.map(s=>s.map(r=>r[measure]/div));
+ return '<section><div class="row"><h2>Seven observations</h2>'+choice('condition',plans.map(x=>x[4]),scenario)+choice('measure',units,measure)+'</div>'+legend()+'<div class="duo"><div>'+chart(v)+'</div>'+table(['Stage',...N],a[0].map((r,i)=>['T'+i,...v.map(x=>fmt(x[i],div===1?0:3))]))+'</div>'+
+ '<p class="accent">'+(scenario===7?'A strong reference deliberately keeps the session open through T6. Cleanup follows the last checkpoint.':scenario===6?'An application exception follows a checked operation. The finally block closes the session.':'Compare T3 with T4 to examine explicit close. Memory totals include unrelated JVM and provider activity.')+'</p>'+
+ '<p class="note">T0 baseline · T1 open · T2 before the only call or halfway through the batch · T3 checked · T4 close decision · T5 after GC request · T6 after 64 MiB of allocations and a delay. A GC request carries no completion guarantee. Overlapping lines share the same values.</p></section>'
+}
+function evidence(){
+ const r=D.repeat.filter(x=>x.algorithm===$('alg').value);
+ return (r.length?'<section><h2>Replication · 30 fresh JVMs per design</h2><p>Generated keys, G1, 100 checked operations. Medians at T6, in MiB except traffic.</p>'+table(['Backend','DER bytes','Peak RSS','Used heap','glibc'],r.map(x=>[x.backend,fmt(x.submitted_bytes),fmt(x.rss_mib,2),fmt(x.heap_mib,2),fmt(x.glibc_mib,2)]))+'<p class="note">These additional trials cover six lifecycle conditions only. JMH and the wider grid are separate.</p></section>':'')+
+ '<section><h2>Run manifest</h2><div id="manifest"></div><p class="note">Complete block validation checks identifiers, units, condition coverage, stage order, operation counts, registry states and expected transfer counts. It cannot detect unobserved copies. The glibc estimate is allocator-wide and incomplete.</p></section>'
+}
+function render(){
+ document.querySelectorAll('button').forEach(b=>{b.classList.toggle('active',+b.dataset.tab===tab);b.setAttribute('aria-pressed',+b.dataset.tab===tab)});
+ $('view').innerHTML=[overview,performanceView,checkpoints,evidence][tab]();
+ if(tab===1){$('threads').onchange=e=>{thread=+e.target.value;render()};$('metric').onchange=e=>{metric=e.target.value;render()}}
+ if(tab===2){$('condition').onchange=e=>{scenario=+e.target.value;render()};$('measure').onchange=e=>{measure=e.target.value;render()}}
+ if(tab===3){for(const [k,v] of Object.entries(D.facts)){let el=document.createElement('div');el.className='row route';let name=document.createElement('strong');name.textContent=k.replaceAll('_',' ');el.append(name,document.createTextNode(v));$('manifest').append(el)}}
+}
+$('scope').textContent=(48*D.blocks+(D.repeat.length?180:0))+' lifecycle trials  /  '+48*D.blocks+' JMH forks';
+$('foot').textContent=[D.facts.platform,D.facts.cpu,D.facts.cpus+' visible CPUs','JMH 1.37','BC 1.87',D.facts.openssl].join('  ·  ');
+$('alg').onchange=render;document.querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=+b.dataset.tab;render()});render()
+</script></body></html>
