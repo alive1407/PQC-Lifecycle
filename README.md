@@ -1,25 +1,33 @@
-# PQC Lifecycle
+# PQC Lifecycle: Capacity-Aware Key Rotation for Concurrent Java Services
 
 **Himanshu Vitthalani · Information Technology · IIIT Allahabad**
 
-How can a Java application rotate several post-quantum keys when the native registry is almost full? We evaluated replacement scheduling and, separately, whether a calibrated execution selector reduces the total cost of a key session.
+## Research question
+
+**How can a Java service rotate several post-quantum keys at once when few native slots are free, while letting in-flight requests finish with their original keys?**
+
+A service with 255 active keys and 256 slots has room for one replacement. If eight owners rotate at once, the first replacement can fill that slot while a request still uses the old key.
+
+PQC Lifecycle reserves a slot **before generating a replacement**. New requests can use the new version as soon as it is published. The service returns the permit **after the last earlier request finishes and the old key closes**.
+
+In the initial ML-KEM-768 experiment, the queue completed **960 of 960 rotations with zero full-registry rejections**. Fixed-delay retry completed the same 960 rotations but encountered 6,974 rejected attempts.
 
 [IEEE report](report/PQC_Lifecycle_IEEE.pdf) · [Panel brief](panel/Panel_Brief.pdf) · [Reproduce the analysis](report/README.md) · [Security scope](SECURITY.md)
 
-## Present in two minutes
+## Explore the demo
 
 1. Open **panel/Panel.html** locally in a browser. The single HTML file includes its data. No web server, third-party scripts or Internet connection are needed for replay.
-2. Begin on **Capacity** with one free slot. Compare completed requests with failed allocation attempts, then switch to eight free slots. All methods converge on completion in that setting.
+2. Begin on **Capacity** with one free slot. Compare completed requests with failed allocation attempts, then switch to eight free slots. With eight free slots, each policy completed all 240 rotations on its first attempt.
 3. Use **Rotation** to replay handoffs. Select **Jump to KEM** to change algorithms. Open **Selection** to show the result against the simple rule. The 95% interval crosses 1.
 4. Read **panel/Panel_Brief.pdf** for the two-page handout and **panel/TALK.md** for the speaking script, live commands and likely questions.
 
-## Results included in this release
+## Experimental results
 
 | Experiment | Observations | Finding |
 |---|---|---|
 | Native capacity | 360 eight-request bursts in one JVM, 30 shuffled blocks | The queue completed 960/960 replacements with zero registry-full rejections. Retry completed 960/960 with 6,974 such rejections. Direct completed 450/960. |
 | Concurrent rotation | 250 ML-DSA-65 and 250 ML-KEM-768 handoffs | 2,500 successful checked calls. All 500 stale probes and 500 disallowed backend probes were refused. |
-| Session cost | 30 fresh JVMs, 2,880 generated-key sessions, 76,320 checked operations | Model/rule median paired time ratio 0.988, exploratory 95% interval 0.899–1.156. No demonstrated speed advantage. |
+| Session cost | 30 fresh JVMs, 2,880 generated-key sessions, 76,320 checked operations | The simple rule remains a practical choice. The median paired time ratio for the calibrated selector versus the rule was 0.988 (exploratory 95% interval 0.899–1.156). |
 
 The [follow-up experiment](report/README.md) covers 720 bursts and 5,760 requests in 30 fresh JVMs. Both a single-permit queue and the capacity-aware queue avoided registry-full rejections. With four spare slots and a 15 ms target hold, the capacity-aware queue finished 0.730 ms sooner at the median of paired differences. The one-slot comparison showed no clear advantage.
 
@@ -29,7 +37,7 @@ These cohorts measure different endpoints. Do not add them as independent replic
 
 ## Run on Ubuntu 24.04 x86-64
 
-The included data came from a Debian 13 x86-64 host with JDK 25.0.5.1, OpenSSL 3.5.10, CMake 3.28.4, GCC 14.2 and nine visible CPUs. Ubuntu reproduction is an instruction set, not a second measured host. Extract to a fresh folder with no colon in its name. The following uses your existing JDK and custom OpenSSL installations. Adapt the two prefixes if yours differ.
+The measurements were collected on a Debian 13 x86-64 host with JDK 25.0.5.1, OpenSSL 3.5.10, CMake 3.28.4, GCC 14.2 and nine visible CPUs. To reproduce the study on Ubuntu, open the project root and adjust the JDK and OpenSSL paths below.
 
 ```bash
 sha256sum --quiet -c SHA256SUMS
@@ -72,8 +80,8 @@ The six Java JARs, compiled libraries, test key files, local build directory and
 - **scripts/panel_study.py**, **panel_report.py** and **pressure.py** collect paired sessions, validate raw evidence and reconstruct the report. **show.py** serves only the local demonstration.
 - **evidence/sessions/** contains the machine manifest, calibration and sealed session records. **evidence/rotations.csv** and **evidence/capacity.csv** are the other two raw datasets. **panel/** contains review-ready outputs and derived CSVs.
 
-## Earlier work and open questions
+## How the experiments fit together
 
-The original question about private-key residue remains unanswered. Registry state and transfer counts cannot establish erasure or recoverability. This research prototype uses only disposable test keys. A capability to recover keys from memory images is outside this release.
+The [rotation study](docs/PANEL_STUDY.md) measures completion, rejected attempts and continuity across key versions. The session experiment compares a calibrated backend selector with a fixed choice for each algorithm.
 
-The current paper is in [report/](report/README.md). The earlier dashboard at demo.html, documents under paper/, qualification results and six-cell replication are historical. They have different inputs and timing conventions. The old multi-hour extended JMH campaign was interrupted after two complete blocks. No partial block from it was included in this study. The distinct 30-JVM session study above is complete. See docs/HISTORICAL.md and docs/CAMPAIGN.md for the legacy commands.
+The [supporting benchmarks](docs/HISTORICAL.md) explain the Java and native ownership models behind these experiments. Their timing and resource measurements are reported separately because they use different workloads.

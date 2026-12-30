@@ -32,7 +32,7 @@ CMake builds an ordinary JNI library and a diagnostic variant in a different dir
 
 ## ADR 07 — Separate qualification from replication
 
-Use short, randomized, independent JMH forks to test every timing condition. Use a different set of six lifecycle cells for 30-block repetition. Block-level intervals are descriptive. No fork-level inference from repeated operations within a JVM. The paper title describes handling because the recovery question is unresolved.
+Use short, randomized, independent JMH forks to test every timing condition. Use a different set of six lifecycle cells for 30-block repetition. Block-level intervals are descriptive. No fork-level inference from repeated operations within a JVM. The ownership study measures Java-to-native transfers and session lifetime separately from rotation latency.
 
 ## ADR 08 — Make the demonstration portable
 

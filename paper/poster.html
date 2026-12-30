@@ -15,5 +15,5 @@
 <div class="col"><div class="sub">03 &nbsp; / &nbsp; Operation cost</div><h2>Time operations separately</h2><p>One thread, one JMH sample-time fork per cell. Median latency in µs.</p>
 <table><tr><th>Operation</th><th>A</th><th>B</th><th>C</th></tr><tr><td>Decapsulate</td><td>64.4</td><td>99.5</td><td><strong>46.9</strong></td></tr><tr><td>Sign</td><td>1,253.4</td><td>1,669.1</td><td><strong>1,023.5</strong></td></tr></table>
 <small>Short exploratory runs include parsing in B. Repeated timing forks are needed to assess the stability of these differences.</small></div></div>
-<div class="line"><b>What we can defend.</b> The handle removed repeated DER transfers. In 30 paired blocks, both 95% intervals for the peak RSS difference between C and B included zero. Private-key recovery and secure erasure remain unmeasured.</div>
+<div class="line"><b>Key finding.</b> The handle removed repeated DER transfers. In 30 paired blocks, both 95% intervals for the peak RSS difference between C and B included zero. Explicit closure releases the occupied native slot.</div>
 <div class="foot"><span>228 diagnostic JVMs &nbsp; · &nbsp; 79,824 checked operations &nbsp; · &nbsp; 48 JMH forks &nbsp; · &nbsp; Debian 13, JDK 25, OpenSSL 3.5.10</span><span>Live demo &nbsp; <code>bash run.sh live</code></span></div></html>

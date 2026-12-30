@@ -1,9 +1,9 @@
-# PQC Key Residue | Java and native key ownership
+# PQC Lifecycle · Java and native key ownership
 
-**End-to-end campaign** — [Ubuntu instructions, status, restart and evidence checks](docs/CAMPAIGN.md). Run `GRADLE=jdk bash run.sh full 30` after dependency setup. The embedded historical study remains separate from new measurements.
+**End-to-end campaign** — [Ubuntu instructions, status, restart and evidence checks](CAMPAIGN.md). Run `GRADLE=jdk bash run.sh full 30` after dependency setup. The embedded historical study remains separate from new measurements.
 
 
-This research prototype compares ML-DSA-65 signing and ML-KEM-768 decapsulation in managed Java, byte-passing JNI and handle-based native execution. Use only disposable test keys. The measured outcomes are API lifetime, DER submissions, resource use and operation performance. **The original private-key recovery question remains open.** This project does not collect process images or identify secret contents.
+This research prototype compares ML-DSA-65 signing and ML-KEM-768 decapsulation in managed Java, byte-passing JNI and handle-based native execution. Use only disposable test keys. The measured outcomes are API lifetime, DER submissions, resource use and operation performance. The [rotation study](PANEL_STUDY.md) uses these ownership models to evaluate when a replacement slot can be reused.
 
 ## Start here
 

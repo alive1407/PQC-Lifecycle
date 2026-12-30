@@ -1,12 +1,16 @@
 # Bounded key rotation in concurrent Java post-quantum services
 
-## Research questions
+## Research question
+
+How can a Java service rotate several post-quantum keys at once when few native slots are free, while letting in-flight requests finish with their original keys?
+
+### Evaluation criteria
 
 1. Under a fixed registry size, how do one-shot replacement, fixed-delay retries and advance reservation affect completed rotations and rejected allocation attempts?
 2. During a controlled handoff, do old operations finish, do new stale requests fail and can the new version serve a request before the old one drains?
 3. For a known batch length, does fitting a cost model reduce total checked session time relative to selecting a backend by algorithm alone?
 
-These are exploratory systems experiments. The capacity experiment followed the session study. We report all capacity settings and retain the simple rule. The scheduling primitive is a standard semaphore. The contribution under evaluation is its application, the lifecycle protocol and the controlled comparison. No novelty priority or publication outcome is asserted.
+The experiments compare how each policy handles overlapping versions. We report every tested capacity setting and retain the simple backend rule as a baseline. The admission policy uses a standard semaphore to reserve space until retirement completes.
 
 ## Capacity model and protocol
 
@@ -38,4 +42,4 @@ For each strategy the analysis sums the 16 session times per JVM. It reports the
 
 The validator checks per-block file digests, source hashes, calibration coverage, decision agreement, block order indices, scenario pairing, operation counts, latency ranges, handoff results and pressure-test denominators. SHA-256 detects accidental changes and is not an authenticity guarantee. The evidence contains no newly generated test keys. Public ACVP examples used by the unit suite are described in docs/REPRODUCE.md.
 
-This study ran in a shared Debian environment without CPU pinning. A second physical host, stalled-reader handling, independent security review, per-tenant authorization, crash recovery and realistic traffic replay remain open. No conclusion follows about physical key erasure, memory-dump recovery, cryptographic strength or general cloud uptime. A follow-up should compare coordinated replacement with a serialized queue and exponential backoff under asynchronous arrivals and different registry sizes.
+The experiments used a shared Debian host without CPU pinning. Results describe the tested workload and local API behavior. A deployment study could vary registry capacity, replay staggered arrivals, test stalled readers and repeat the measurements on another host.

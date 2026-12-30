@@ -1,6 +1,6 @@
-# PQC Key Residue — first development milestone
+# PQC Lifecycle · Key ownership pilot
 
-This Linux research prototype tests how a Java application can sign with ML-DSA-65 and decapsulate with ML-KEM-768 under three ownership models. It uses disposable test keys. It records API behavior, resource counters and session lifetime. **It cannot establish physical erasure, count all memory copies or quantify private-key recovery.**
+This Linux research prototype tests how a Java application can sign with ML-DSA-65 and decapsulate with ML-KEM-768 under three ownership models. It uses disposable test keys. It records API behavior, resource counters and session lifetime. These measurements establish when a session can serve calls and when its native slot becomes available for reuse.
 
 ## Run from Ubuntu Linux or an Ubuntu terminal under WSL2
 

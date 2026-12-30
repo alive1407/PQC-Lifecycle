@@ -1,6 +1,6 @@
 # Research-only trust boundary
 
-Use an isolated host, trusted test fixtures and trusted local libraries. The adversary in the proposal may read application process memory but cannot run code or tamper with libraries or fixture files. Native allocations stay inside that process and may be visible. An opaque token has no claim to hardware isolation or authorization. A malicious in-process caller, a compromised OS, side channels and physical attacks are outside this model.
+The rotation protocol coordinates callers that share one native registry. It addresses stale versions, disallowed backend choices and capacity exhaustion during replacement. A native handle refers to a key in the same process. It provides neither hardware isolation nor caller authentication. Use an isolated host, trusted fixtures and trusted libraries.
 
 Use only the scripts' ephemeral test keys. The runners restrict permissions, disable ordinary core dumps in the child process and remove temporary fixture directories on normal exit. Deleting files does not guarantee disk erasure. An abrupt shutdown can leave files behind. Use an encrypted or disposable test filesystem. Do not use production secrets, log tokens or send private fixtures, heap images, crash files or raw diagnostics to GitHub. Review even aggregate results before sharing them.
 

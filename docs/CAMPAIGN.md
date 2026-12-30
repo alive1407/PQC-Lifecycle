@@ -17,7 +17,7 @@ Expected counts after success are 10,080 stage observations and 1,854,720 indepe
 
 Extract into a fresh Linux directory. Use the JDK 25 and OpenSSL 3.5+ environment described in README.md. The runner uses the Linux flock utility from util-linux. Keep the machine plugged in, prevent sleep, avoid unrelated loads and record power settings. Allow much longer than eight hours. Warmups and measurements alone require 1,440 × 13 seconds. The diagnostic waiting windows require another 1,440 × 7 seconds. JVM startup, cryptographic workloads, JIT and file I/O add substantial time.
 
-From the extracted pqc-key-residue directory on the Ubuntu machine, run the following.
+From the extracted pqc-lifecycle directory on the Ubuntu machine, run the following.
 
 ```bash
 source "$HOME/.pqc-tools/bin/activate"
@@ -45,7 +45,7 @@ Only treat the run as complete after the command succeeds and the study director
 - dashboard.html displays median results for each condition across all 30 blocks.
 - lifecycle.csv summarizes T0–T6. lifecycle_differences.csv reports median paired handle-minus-reference differences at T6 for every lifecycle case and algorithm, with 95% block-bootstrap intervals. Slots are registry state. They are not estimated private copies.
 - performance.csv contains median fork-level latency percentiles and throughput. paired_ratios.csv uses median within-block handle/reference ratios. The percentiles are not pooled across forks.
-- The default seed is 27031 plus the zero-based block index. The resampling seed is 991 with 10,000 bootstrap draws. Use exploratory interpretation and report failed attempts. A counter can increase with repeated transfer of identical data. No recovery outcome or erasure guarantee follows.
+- The default seed is 27031 plus the zero-based block index. The resampling seed is 991 with 10,000 bootstrap draws. Use exploratory interpretation and report failed attempts. The transfer counter counts every submission, including repeat submissions of identical data.
 
 The bundled paper and dashboard describe the earlier qualification and six-cell replication only. Run the following on the new data for a separate analysis, replacing the example path. Never mix profiles or hosts.
 

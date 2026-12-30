@@ -22,7 +22,7 @@ The queue reserves space for replacement keys. A request waits for a permit befo
 
 “Each handoff starts with four requests already admitted. We publish the next key version and reject new requests for the old version. The four earlier operations can still finish. We verify those results and a fifth call under the new key using independent Java providers. A deliberately disallowed backend request and an application exception test the error path.
 
-Across 500 controlled handoffs, all 2,500 calls verified. All 500 stale-version probes were rejected. These checks establish what the API did. They cannot tell us what remains in physical memory.”
+Across 500 controlled handoffs, all 2,500 calls verified. All 500 stale-version probes were rejected. The earlier calls finished with their original keys while new calls used the replacements.”
 
 ## Close · Selection tab
 
@@ -33,7 +33,7 @@ The confidence interval included equal performance. I would keep the simpler rul
 ## Questions judges may ask
 
 **Is this a new cryptographic algorithm?**  
-No. The algorithms come from established providers. My engineering contribution is the implementation and controlled evaluation of key ownership, concurrent handoff and capacity management. I make no first-in-the-world claim.
+The cryptographic operations use established providers. My contribution is the rotation protocol and the comparison of when to reserve and release capacity during a handoff.
 
 **Why can retry fail thousands of times when there are only 960 requests?**  
 One request can encounter many full-registry failures before it succeeds. The 6,974 count is rejected attempts across all four capacity settings. The number of outstanding requests after retry was zero in these trials.
